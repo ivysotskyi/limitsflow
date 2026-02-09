@@ -38,7 +38,6 @@ int main()
         };
 
     OrdersMatcher matcher(handler);
-
     matcher.submit(Order{ 1,1011,5,OrderSide::Buy,OrderType::Limit });
     matcher.submit(Order{ 2,1012,20,OrderSide::Buy,OrderType::Limit });
     matcher.submit(Order{ 3,1013,10,OrderSide::Buy,OrderType::Limit });

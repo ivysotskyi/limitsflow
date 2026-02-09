@@ -2,4 +2,4 @@ cmake_minimum_required(VERSION 3.20)
 
 project(LimitsFlow)
 
-add_subdirectory(exchangeCore)
+add_subdirectory(ExchangeCore)
