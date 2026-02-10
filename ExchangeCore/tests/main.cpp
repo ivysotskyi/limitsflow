@@ -44,7 +44,7 @@ int main()
     matcher.submit(Order{ 4,1013,15,OrderSide::Buy,OrderType::Limit });
     matcher.submit(Order{ 4,0,33,OrderSide::Sell,OrderType::Market });
 
-    testExpectEq(3ull, trades.size(), "num of trades");
+    testExpectEq(static_cast<std::size_t>(3), trades.size(), "num of trades");
     testExpectEq(3ull, trades[0].makerId, "trades[0].makerId");
     testExpectEq(4ull, trades[1].makerId, "trades[1].makerId");
     testExpectEq(2ull, trades[2].makerId, "trades[2].makerId");
