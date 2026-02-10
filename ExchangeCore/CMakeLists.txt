@@ -31,6 +31,13 @@ target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+	tests/TestOrdersMatcher.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
+
+# integrate GTest framework
+target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest)
+enable_testing()
+include(GoogleTest)
+gtest_discover_tests(ExchangeCoreTests)
