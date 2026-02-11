@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Order.h"
+#include "Trade.h"
 
 #include <deque>
 #include <map>
