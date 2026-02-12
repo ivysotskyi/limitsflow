@@ -1,7 +1,8 @@
 #How to clone
 
-git clone git@github.com:ivysotskyi/limitsflow.git
-git submodule add https://github.com/google/googletest.git external/googletest
+git clone https://github.com/ivysotskyi/limitsflow.git
+cd limitsflow
+git submodule update --init --recursive
 
 #How to build on Mac (brew gcc installation is a pre-requisite)
 mkdir build
