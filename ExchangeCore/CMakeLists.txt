@@ -34,6 +34,7 @@ target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
 set(SOURCESTESTS
     tests/main.cpp
 	tests/TestOrdersMatcher.cpp
+    tests/TestSpscRingBuffer.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
