@@ -13,13 +13,23 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 
 #############################
 #    core library           #
-set(SOURCESLIB
+set(SOURCES_LIB
     src/Order.cpp
     src/OrdersMatcher.cpp
     src/Trade.cpp
 )
-add_library(ExchangeCoreLib ${SOURCESLIB})
+set(HEADERS_LIB
+    include/Order.h
+    include/OrdersMatcher.h
+	include/SpscRingBuffer.h
+    include/Trade.h
+)
+add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
+
+# Visual Studio filters
+source_group("src" FILES ${SOURCES_LIB})
+source_group("include" FILES ${HEADERS_LIB})
 
 #############################
 #     prod executable       #
@@ -40,7 +50,7 @@ add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
 
 # integrate GTest framework
-target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest GTest::gmock_main)
+target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest GTest::gmock)
 enable_testing()
 include(GoogleTest)
 gtest_discover_tests(ExchangeCoreTests)
