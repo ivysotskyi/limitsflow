@@ -24,9 +24,9 @@ make
 ## How to build on Windows Visual Studio
 
 ### Generate Solution
-In *CmakeGui* configure:
-Where is the source code: <path-to-limitsflow-root>
-Where to build the binaries: <path-to-limitsflow-root>/build
+In *CmakeGui* configure:  
+Where is the source code: `<path-to-limitsflow-root>`  
+Where to build the binaries: `<path-to-limitsflow-root>/build`
 
 press *Configure*, select compiler, then *Generate*.
 
