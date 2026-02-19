@@ -37,6 +37,55 @@ namespace TestSpscRingBuffer
 
     TEST(SpscRingBufferTest, ProducerConsumerDifferentThreads)
     {
-        //TBD
+        constexpr size_t n = 100000;
+        SpscRingBuffer<size_t, 1024> buffer;
+
+        std::atomic<bool> producerDone {false};
+        std::vector<size_t> consumed;
+        consumed.reserve(n);
+
+        //push elements from one thread
+        std::thread producer([&]()
+        {
+            for (size_t i = 0; i < n; ++i)
+            {
+                while (!buffer.push(i))
+                {
+                    std::this_thread::yield();
+                }
+            }
+
+            producerDone.store(true, std::memory_order_release);
+        });
+
+        //read elements from other thread concurrently
+        std::thread consumer([&]()
+        {
+            size_t value = 0;
+            while (true)
+            {
+                if (buffer.pop(value))
+                {
+                    consumed.push_back(value);
+                }
+                else if (producerDone.load(std::memory_order_acquire)) {
+                    break;
+                }
+                else
+                {
+                    std::this_thread::yield();
+                }
+            }
+        });
+
+        producer.join();
+        consumer.join();
+
+        //verify size, order, and values of the elements
+        ASSERT_EQ(consumed.size(), n);
+        for (size_t i = 0; i < n; ++i)
+        {
+            EXPECT_EQ(consumed[i], i);
+        }
     }
 }
