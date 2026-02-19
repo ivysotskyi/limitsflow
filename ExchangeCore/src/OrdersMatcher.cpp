@@ -11,86 +11,94 @@ void OrdersMatcher::submit(const Order& order)
 {
 	if (order.side == OrderSide::Buy)
 	{
-		if (order.type == OrderType::Limit)
-		{
-			_bids[order.price].push_back(order);
-		}
-		else if (order.type == OrderType::Market)
-		{
-			double remainingQuantity = order.quantity;
+		double remainingQuantity = order.quantity;
 
-			while (remainingQuantity > 0 && !_asks.empty())
+		while (remainingQuantity > 0)
+		{
+			auto itBestPrice = _asks.begin();
+
+			if (order.type == OrderType::Limit && (_asks.empty() || order.price < itBestPrice->first))
+			{   // buy order is below the market -> add remaining quantity to orders book.
+				_bids[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type);
+				break;
+			}
+			else if (order.type == OrderType::Market && _asks.empty())
+			{  // corner case : empty order book - no matching possible
+				return;
+			}
+
+			auto& bestPriceQueue = itBestPrice->second;
+			auto& maker = bestPriceQueue.front();
+
+			if (remainingQuantity >= maker.quantity)
 			{
-				auto itBestPrice = _asks.begin();
-				auto& bestPriceQueue = itBestPrice->second;
-				auto& maker = bestPriceQueue.front();
+				//fully complete maker order
+				Trade trade{ maker.id, order.id, maker.quantity, maker.price };
+				remainingQuantity -= maker.quantity;
 
-				if (remainingQuantity >= maker.quantity)
-				{
-					//fully complete maker order
-					Trade trade{ maker.id, order.id, maker.quantity, maker.price };
-					remainingQuantity -= maker.quantity;
+				bestPriceQueue.pop_front();
 
-					bestPriceQueue.pop_front();
+				_onTrade(trade);
 
-					_onTrade(trade);
+				if (bestPriceQueue.empty())
+					_asks.erase(itBestPrice);
+			}
+			else
+			{
+				//fully complete taker order
+				Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
+				maker.quantity -= remainingQuantity;
+				remainingQuantity = 0;
 
-					if (bestPriceQueue.empty())
-						_asks.erase(itBestPrice);
-				}
-				else
-				{
-					//fully complete taker order
-					Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
-					maker.quantity -= remainingQuantity;
-					remainingQuantity = 0;
-
-					_onTrade(trade);
-				}
+				_onTrade(trade);
 			}
 		}
 	}
 	else if (order.side == OrderSide::Sell)
 	{
-		if (order.type == OrderType::Limit)
-		{
-			_asks[order.price].push_back(order);
-		}
-		else if (order.type == OrderType::Market)
-		{
-			double remainingQuantity = order.quantity;
+		double remainingQuantity = order.quantity;
 
-			while (remainingQuantity > 0 && !_bids.empty())
+		while (remainingQuantity > 0)
+		{
+			auto itBestPrice = _bids.begin();
+
+			if (order.type == OrderType::Limit && (_bids.empty() || order.price > itBestPrice->first))
+			{   // sell order is above the market -> add remaining quantity to orders book.
+				_asks[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type);
+				break;
+			}
+			else if (order.type == OrderType::Market && _bids.empty())
+			{  // corner case : empty order book - no matching possible
+				return;
+			}
+
+			auto& bestPriceQueue = itBestPrice->second;
+			auto& maker = bestPriceQueue.front();
+
+			if (remainingQuantity >= maker.quantity)
 			{
-				auto itBestPrice = _bids.begin();
-				auto& bestPriceQueue = itBestPrice->second;
-				auto& maker = bestPriceQueue.front();
+				// complets the maker order fully
 
-				if (remainingQuantity >= maker.quantity)
-				{
-					// complets the maker order fully
+				Trade trade{ maker.id, order.id, maker.quantity, maker.price };
 
-					Trade trade{ maker.id, order.id, maker.quantity, maker.price };
+				remainingQuantity -= maker.quantity;
+				bestPriceQueue.pop_front();
 
-					remainingQuantity -= maker.quantity;
-					bestPriceQueue.pop_front();
+				_onTrade(trade);
 
-					_onTrade(trade);
+				if (bestPriceQueue.empty())
+					_bids.erase(itBestPrice);
+			}
+			else
+			{
+				// partially completes the maker order
 
-					if (bestPriceQueue.empty())
-						_bids.erase(itBestPrice);
-				}
-				else
-				{
-					// partially completes the maker order
+				Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
 
-					Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
+				maker.quantity -= remainingQuantity;
+				remainingQuantity = 0;
 
-					maker.quantity -= remainingQuantity;
-					remainingQuantity = 0;
-
-					_onTrade(trade);
-				}
+				_onTrade(trade);
 			}
 		}
 	}

@@ -86,5 +86,100 @@ namespace TestOrdersMatcher
         matcher.submit(Order{ 115,0,7,OrderSide::Buy,OrderType::Market });
         matcher.submit(Order{ 116,0,8,OrderSide::Buy,OrderType::Market });
     }
+    
+    TEST_F(OrdersMatcherTestsFeature, LimitBuyOrderAboveMarket_PartiallyFilled)
+    {
+        InSequence scopedSequence; // Enforce the order of function calls
 
+        EXPECT_CALL(handler, handleTrade(Trade{ 1, 7, 4, 101 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 3, 7, 5, 102 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 2, 7, 6, 105 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 7, 8, 5, 110 })).Times(1);
+
+        matcher.submit(Order{ 1,101,4,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 2,105,6,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 3,102,5,OrderSide::Sell,OrderType::Limit });
+
+        matcher.submit(Order{ 4,99,4,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 5,98,5,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 6,97,6,OrderSide::Buy,OrderType::Limit });
+
+        // buys all existing limit sell orders and creats limit buy order with remaining quantity
+        matcher.submit(Order{ 7,110,20,OrderSide::Buy,OrderType::Limit });
+
+        // covers created limit buy order
+        matcher.submit(Order{ 8,0,5,OrderSide::Sell,OrderType::Market });
+    }
+
+    TEST_F(OrdersMatcherTestsFeature, LimitSellOrderBelowMarket_PartiallyFilled)
+    {
+        InSequence scopedSequence; // Enforce the order of function calls
+
+        EXPECT_CALL(handler, handleTrade(Trade{ 4, 7 ,4, 99 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 5, 7 ,5, 98 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 6, 7 ,6, 97 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 7, 8, 5, 90 })).Times(1);
+
+        matcher.submit(Order{ 1,101,4,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 2,105,6,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 3,102,5,OrderSide::Sell,OrderType::Limit });
+
+        matcher.submit(Order{ 4,99,4,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 5,98,5,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 6,97,6,OrderSide::Buy,OrderType::Limit });
+
+        // sells all existing limit buy orders and creats limit sell order with remaining quantity
+        matcher.submit(Order{ 7,90,20,OrderSide::Sell,OrderType::Limit });
+
+        // covers created limit sell order
+        matcher.submit(Order{ 8,0,5,OrderSide::Buy,OrderType::Market });
+    }
+
+    TEST_F(OrdersMatcherTestsFeature, LimitBuyOrderAboveMarket_FullyFilled)
+    {
+        InSequence scopedSequence; // Enforce the order of function calls
+
+        EXPECT_CALL(handler, handleTrade(Trade{ 1, 7, 4, 101 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 3, 7, 5, 102 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 2, 7, 6, 105 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 4, 8, 5, 99 })).Times(1);
+
+        matcher.submit(Order{ 1,101,4,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 2,105,6,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 3,102,5,OrderSide::Sell,OrderType::Limit });
+
+        matcher.submit(Order{ 4,99,5,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 5,98,5,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 6,97,5,OrderSide::Buy,OrderType::Limit });
+
+        // buys all existing limit sell orders and creats limit buy order with remaining quantity
+        matcher.submit(Order{ 7,110,15,OrderSide::Buy,OrderType::Limit });
+
+        // doesn't meet any orders above initial limits in the book
+        matcher.submit(Order{ 8,0,5,OrderSide::Sell,OrderType::Market });
+    }
+
+    TEST_F(OrdersMatcherTestsFeature, LimitSellOrderBelowMarket_FullyFilled)
+    {
+        InSequence scopedSequence; // Enforce the order of function calls
+
+        EXPECT_CALL(handler, handleTrade(Trade{ 4, 7 ,4, 99 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 5, 7 ,5, 98 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 6, 7 ,6, 97 })).Times(1);
+        EXPECT_CALL(handler, handleTrade(Trade{ 1, 8, 5, 101 })).Times(1);
+
+        matcher.submit(Order{ 1,101,5,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 2,105,5,OrderSide::Sell,OrderType::Limit });
+        matcher.submit(Order{ 3,102,5,OrderSide::Sell,OrderType::Limit });
+
+        matcher.submit(Order{ 4,99,4,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 5,98,5,OrderSide::Buy,OrderType::Limit });
+        matcher.submit(Order{ 6,97,6,OrderSide::Buy,OrderType::Limit });
+
+        // sells all existing limit buy orders and creats limit sell order with remaining quantity
+        matcher.submit(Order{ 7,90,15,OrderSide::Sell,OrderType::Limit });
+
+        // doesn't meet any orders below initial limits in the book
+        matcher.submit(Order{ 8,0,5,OrderSide::Buy,OrderType::Market });
+    }
 }
