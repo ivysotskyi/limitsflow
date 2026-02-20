@@ -37,8 +37,8 @@ private:
         return (index + 1) % Capacity;
     }
 
-    std::atomic<size_t> _head;
-    std::atomic<size_t> _tail;
+    alignas(64) std::atomic<size_t> _head;
+    alignas(64) std::atomic<size_t> _tail;
 
     T _buffer[Capacity];
 
