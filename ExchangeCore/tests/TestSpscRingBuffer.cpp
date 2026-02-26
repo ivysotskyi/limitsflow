@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
+#include <thread>
+
 #include "SpscRingBuffer.h"
 
 namespace TestSpscRingBuffer
@@ -37,7 +39,7 @@ namespace TestSpscRingBuffer
 
     TEST(SpscRingBufferTest, ProducerConsumerDifferentThreads)
     {
-        constexpr size_t n = 100000;
+        constexpr size_t n = 1000000;
         SpscRingBuffer<size_t, 1024> buffer;
 
         std::atomic<bool> producerDone {false};
