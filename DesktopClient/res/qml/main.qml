@@ -10,6 +10,8 @@ Window {
     title: "LimitsFlow"
     color: "#222222" // dark gray
     
+    property string orderMode: "limit" // limit or market
+
     RowLayout {
         anchors.fill: parent
         anchors.margins: 10
@@ -30,12 +32,72 @@ Window {
                     }
                     text: "Buy"
                     onClicked: {
-                        ordersModel.append({ price: inputPrice.text, type: "buy" })
+                        ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderMode })
+                    }
+                }
+                // limit/merket switcher
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 5
+
+                    Button {
+                        Layout.fillWidth: true
+                        checkable: true
+                        checked: orderMode === "limit"
+                        Layout.preferredWidth: 100
+
+                        background: Rectangle {
+                            color: parent.checked ? "#3498db" : "#444444"
+                            radius: 5
+                        }
+                        
+                        contentItem: Text {
+                            text: "LIMIT"
+                            font.bold: true
+                            color: parent.checked ? "#111111" : "#aaaaaa"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        
+                        onClicked: orderMode = "limit"
+                    }
+
+                    Button {
+                        Layout.fillWidth: true
+                        checkable: true
+                        checked: orderMode === "market"
+                        Layout.preferredWidth: 100
+
+                        background: Rectangle {
+                            color: parent.checked ? "#3498db" : "#444444"
+                            radius: 5
+                        }
+                        
+                        contentItem: Text {
+                            text: "MARKET"
+                            font.bold: true
+                            color: parent.checked ? "#111111" : "#aaaaaa"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        onClicked: orderMode = "market"
+                    }
+                }
+                TextField {
+                    id: inputAmount
+                    Layout.fillWidth: true
+                    placeholderText: "amount"
+                    horizontalAlignment: Text.AlignRight
+                    background: Rectangle {
+                        color: "#ecf0f1"   // Light gray
+                        radius: 5
                     }
                 }
                 TextField {
                     id: inputPrice
                     Layout.fillWidth: true
+                    visible: orderMode === "limit"
                     placeholderText: "price"
                     horizontalAlignment: Text.AlignRight
                     background: Rectangle {
@@ -51,7 +113,7 @@ Window {
                     }
                     text: "Sell"
                     onClicked: {
-                        ordersModel.append({ price: inputPrice.text, type: "sell" })
+                        ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderMode })
                     }
                 }
                 Item { Layout.fillHeight: true } // spacer
@@ -72,6 +134,12 @@ Window {
                         anchors.fill: parent
                         spacing: 10
                         Text {
+                            text: mode
+                            color: "#ecf0f1"
+                            font.bold: true
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Text {
                             text: type === "buy" ? "Buy" : "Sell"
                             color: type === "buy" ? "#2ecc71" : "#e74c3c"
                             font.bold: true
@@ -79,6 +147,12 @@ Window {
                         }
                         Text {
                             text: price
+                            color: "#ecf0f1"
+                            font.bold: true
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Text {
+                            text: amount
                             color: "#ecf0f1"
                             font.bold: true
                             Layout.alignment: Qt.AlignVCenter
