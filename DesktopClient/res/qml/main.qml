@@ -11,6 +11,7 @@ Window {
     color: "#222222" // dark gray
     
     property string orderMode: "limit" // limit or market
+    property real lastPrice: marketDataModel.lastPrice
 
     RowLayout {
         anchors.fill: parent
@@ -83,6 +84,13 @@ Window {
 
                         onClicked: orderMode = "market"
                     }
+                }
+                Text {
+                    text: lastPrice.toFixed(2)
+                    font.bold: true
+                    color: "#3498db"
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
                 }
                 TextField {
                     id: inputAmount

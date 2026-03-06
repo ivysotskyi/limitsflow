@@ -4,9 +4,11 @@ find_package(Qt6 COMPONENTS Core Quick Network REQUIRED)
 
 set(DESKTOP_SOURCES
     src/main.cpp
+	src/models/MarketDataModel.cpp
 )
 
 set(DESKTOP_HEADERS
+	include/models/MarketDataModel.h
 )
 
 set(DESKTOP_RESOURCES
@@ -21,6 +23,8 @@ target_link_libraries(DesktopClient PRIVATE
     Qt6::Quick
     Qt6::Network
 )
+
+target_include_directories(DesktopClient PUBLIC include)
 
 set_target_properties(DesktopClient PROPERTIES
     AUTOMOC ON
