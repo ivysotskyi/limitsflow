@@ -17,15 +17,19 @@ set(SOURCES_LIB
     src/Order.cpp
     src/OrdersMatcher.cpp
     src/Trade.cpp
+    src/LimitsFlowJson.cpp
 )
 set(HEADERS_LIB
     include/Order.h
     include/OrdersMatcher.h
 	include/SpscRingBuffer.h
     include/Trade.h
+    include/LimitsFlowJson.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
+target_link_libraries(ExchangeCoreLib PRIVATE nlohmann_json::nlohmann_json)
+target_include_directories(ExchangeCoreLib PRIVATE ../external/cpp-httplib)
 
 # Visual Studio filters
 source_group("src" FILES ${SOURCES_LIB})
