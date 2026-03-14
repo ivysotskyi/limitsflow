@@ -15,9 +15,3 @@ private:
 	struct Impl;
 	std::unique_ptr<Impl> _pImpl;
 };
-
-class JsonCmdHandlerBase
-{
-public:
-	virtual ~JsonCmdHandlerBase() = default;
-};

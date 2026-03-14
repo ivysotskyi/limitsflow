@@ -21,7 +21,6 @@ void JsonCmdServer::setPriceGetter(std::function<double()> priceGetter)
 
 void JsonCmdServer::start()
 {
-
 	_pImpl->server.Get("/ticker/price",
         [this](const httplib::Request& req, httplib::Response& res)
         {
@@ -38,6 +37,35 @@ void JsonCmdServer::start()
             }
 
             res.set_content(response.dump(), "application/json");
+        });
+
+    _pImpl->server.Get("/order",
+        [this](const httplib::Request& req, httplib::Response& res)
+        {
+            if (req.has_param("symbol"))
+            {
+            }
+            if (req.has_param("side"))
+            {
+            }
+            if (req.has_param("type"))
+            {
+            }
+            if (req.has_param("timeInForce"))
+            {
+            }
+            if (req.has_param("quantity"))
+            {
+            }
+            if (req.has_param("price"))
+            {
+            }
+            if (req.has_param("timestamp"))
+            {
+            }
+            if (req.has_param("signature"))
+            {
+            }
         });
 
     _pImpl->server.listen("0.0.0.0", 33912);
