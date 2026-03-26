@@ -18,7 +18,7 @@ set(SOURCES_LIB
     src/OrdersMatcher.cpp
     src/Trade.cpp
     src/LimitsFlowJson.cpp
-    src/MatchingEngine.cpp
+    src/TickerEngine.cpp
 )
 set(HEADERS_LIB
     include/Order.h
@@ -26,7 +26,7 @@ set(HEADERS_LIB
 	include/SpscRingBuffer.h
     include/Trade.h
     include/LimitsFlowJson.h
-    include/MatchingEngine.h
+    include/TickerEngine.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
@@ -51,7 +51,7 @@ set(SOURCESTESTS
     tests/main.cpp
 	tests/TestOrdersMatcher.cpp
     tests/TestSpscRingBuffer.cpp
-    tests/TestMatchingEngine.cpp
+    tests/TestTickerEngine.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
