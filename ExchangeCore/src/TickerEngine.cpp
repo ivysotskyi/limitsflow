@@ -2,8 +2,8 @@
 
 #include <iostream>
 
-TickerEngine::TickerEngine(SpscRingBuffer<Order, kOrderRingSize>* pOrderRing)
-    : _pOrderRing{pOrderRing}
+TickerEngine::TickerEngine(SpscRingBuffer<Order, kOrderRingSize>& rOrderRing)
+    : _rOrderRing{rOrderRing}
     , _ordersMatcher([this](const Trade& t) {onTrade(t);})
 {
 
@@ -16,7 +16,7 @@ void TickerEngine::run()
     //busy loop to read the orders
     while (_running)
     {
-        if (_pOrderRing->pop(order))
+        if (_rOrderRing.pop(order))
         {
             _ordersMatcher.submit(order);
         }

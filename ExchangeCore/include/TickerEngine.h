@@ -8,11 +8,15 @@
 
 const uint32_t kOrderRingSize = 1024;
 
+// responsibilities of this class:
+// run a separate thead with a matcher (for a separate ticker, initialized externally)
+// accept orders from ring buffer and execute with matcher
+// provide API to read the state of order book
 class TickerEngine
 {
 public:
     //ring should be initialized externally, and used to push the orders
-    TickerEngine(SpscRingBuffer<Order, kOrderRingSize>* pOrderRing);
+    TickerEngine(SpscRingBuffer<Order, kOrderRingSize>& rOrderRing);
 
     void start()
     {
@@ -43,9 +47,14 @@ private:
 
     //later - have ring of pointers to Orders. And pool of orders,
     //allocated statically (to avoid copying Order structure when pushing to ring)
-    SpscRingBuffer<Order, kOrderRingSize>* _pOrderRing;
+    SpscRingBuffer<Order, kOrderRingSize>& _rOrderRing;
     OrdersMatcher _ordersMatcher;
 
+    //next steps here to optimize reading state by other threads:
+    //sequence lock
+    //double buffer pointer flip
+    //tripple buffer
+    //these would require performance unit test and measurements
     std::atomic<double> _lastPrice;
 
     std::thread _thread;

@@ -7,7 +7,7 @@
 TEST(TickerEngineTest, StartStopEngine)
 {
     SpscRingBuffer<Order, kOrderRingSize> orderRing;
-    TickerEngine engine(&orderRing);
+    TickerEngine engine(orderRing);
 
     engine.start();
 
@@ -20,7 +20,7 @@ TEST(TickerEngineTest, StartStopEngine)
 TEST(TickerEngineTest, PushTwoOrders)
 {
     SpscRingBuffer<Order, kOrderRingSize> orderRing;
-    TickerEngine engine(&orderRing);
+    TickerEngine engine(orderRing);
 
     engine.start();
 
