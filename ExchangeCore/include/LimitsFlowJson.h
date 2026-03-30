@@ -10,7 +10,6 @@ public:
 	void start();
 	~JsonCmdServer();
 
-	void setPriceGetter(std::function<double()> priceGetter);
 private:
 	struct Impl;
 	std::unique_ptr<Impl> _pImpl;

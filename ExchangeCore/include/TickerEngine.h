@@ -15,8 +15,7 @@ const uint32_t kOrderRingSize = 1024;
 class TickerEngine
 {
 public:
-    //ring should be initialized externally, and used to push the orders
-    TickerEngine(SpscRingBuffer<Order, kOrderRingSize>& rOrderRing);
+    TickerEngine();
 
     void start()
     {
@@ -33,6 +32,11 @@ public:
         }
     }
 
+    SpscRingBuffer<Order, kOrderRingSize>& getRing()
+    {
+        return _orderRing;
+    }
+
     //not sure this API should be part of this class
     //better to read the state from different thread - so that it does not slow down MatchingEngine
     double readState() const
@@ -47,7 +51,7 @@ private:
 
     //later - have ring of pointers to Orders. And pool of orders,
     //allocated statically (to avoid copying Order structure when pushing to ring)
-    alignas(64) SpscRingBuffer<Order, kOrderRingSize>& _rOrderRing;
+    alignas(64) SpscRingBuffer<Order, kOrderRingSize> _orderRing;
     alignas(64) OrdersMatcher _ordersMatcher;
 
     //next steps here to optimize reading state by other threads:
