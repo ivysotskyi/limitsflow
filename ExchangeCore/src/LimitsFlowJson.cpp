@@ -124,7 +124,7 @@ void JsonCmdServer::start()
             {
                     response = {
                         {"symbol", symbol},
-                        {"warning", "empty order"}
+                        {"error", "symbol not found"}
                     };
             } else if (order.quantity != 0)
             {
@@ -139,7 +139,10 @@ void JsonCmdServer::start()
                 _pImpl->tickers[symbol]->getRing().push(order);
             } else
             {
-                std::cout << "server did not accept order" << std::endl;
+                response = {
+                    {"symbol", symbol},
+                    {"warning", "empty order"}
+                };
             }
 
             std::this_thread::sleep_for(std::chrono::microseconds(1000));
