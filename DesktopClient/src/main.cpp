@@ -1,22 +1,67 @@
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QObject>
 #include <QQmlApplicationEngine>
-#include <QQmlContext.h>
-#include <QTimer.h>
-
-#include <random>
+#include <QQmlContext>
+#include <QSettings>
+#include <QTimer>
 
 #include "models/MarketDataModel.h"
 
-void startMarketDataPolling(MarketDataModel& marketDataModel, int timeIntervalMsec)
+class RESTApiConnection
 {
-    marketDataModel.setLastPrice(90000.5); // TODO : remove
-    QTimer * timer = new QTimer(&marketDataModel);
-    QObject::connect(timer, &QTimer::timeout, [&marketDataModel]() {
-		double delta = (std::rand() % 10 - 5) / 10.0; // TODO : implement API connection and get real data
-        marketDataModel.setLastPrice(marketDataModel.getLastPrice() + delta);
-        });
-    timer->start(timeIntervalMsec);
-}
+public:
+    RESTApiConnection(const QString ip, int port)
+		: _ip(ip)
+        , _port(port)
+    {
+    }
+
+    void startMarketDataPolling(MarketDataModel& marketDataModel, int timeIntervalMsec)
+    {
+        QUrl url("http://" + _ip + ":" + QString::number(_port) + "/ticker/price?symbol=" + _symbol);
+        QNetworkRequest request(url);
+
+        QNetworkReply* reply = pricePollManager.get(request);
+
+        QObject::connect(reply, &QNetworkReply::finished,
+            [this, reply, &marketDataModel, timeIntervalMsec]() {
+                if (reply->error() != QNetworkReply::NoError) {
+                    qWarning() << "Network error:" << reply->errorString();
+                }
+                else {
+                    QByteArray data = reply->readAll();
+                    QJsonDocument doc = QJsonDocument::fromJson(data);
+
+                    if (doc.isObject()) {
+                        QJsonObject obj = doc.object();
+                        double price = obj["price"].toDouble();
+                        marketDataModel.setLastPrice(price); // set parsed price
+                    }
+                    else {
+                        qWarning() << "Invalid JSON response";
+                    }
+                }
+
+                reply->deleteLater(); // free memory
+
+                // schedule next poll
+                QTimer::singleShot(timeIntervalMsec, &marketDataModel,
+                    [this, &marketDataModel, timeIntervalMsec]() {
+                        startMarketDataPolling(marketDataModel, timeIntervalMsec);
+                    });
+            });
+    }
+private:
+    const QString _ip;
+    int _port = 0;
+    QString _symbol = "BTC"; // TODO make configurable later
+    QNetworkAccessManager pricePollManager;
+};
 
 int main(int argc, char *argv[])
 {
@@ -25,10 +70,21 @@ int main(int argc, char *argv[])
 #endif
 
     QGuiApplication app(argc, argv);
-    
+
+    QCoreApplication::setOrganizationName("LimitsFlow");
+    QCoreApplication::setApplicationName("LimitsFlowDesktop");
+
+    QSettings settings("config.ini", QSettings::IniFormat);
+    settings.setValue("network/ip", "127.0.0.1");
+    settings.setValue("network/port", 33912);
+
+    RESTApiConnection restApiConnection(
+        settings.value("network/ip").toString(),
+		settings.value("network/port").toInt());
+
     MarketDataModel marketDataModel;
     
-    startMarketDataPolling(marketDataModel, 100);
+    restApiConnection.startMarketDataPolling(marketDataModel, 100);
 
     QQmlApplicationEngine engine;
 	engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
