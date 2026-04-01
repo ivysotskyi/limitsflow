@@ -4,6 +4,6 @@
 int main()
 {
     JsonCmdServer server;
-    server.start();
+    server.start(33912);
     return 0;
 }

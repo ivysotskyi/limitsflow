@@ -31,7 +31,7 @@ JsonCmdServer::JsonCmdServer()
 {
 }
 
-void JsonCmdServer::start()
+void JsonCmdServer::start(int port)
 {
 	_pImpl->server.Get("/ticker/price",
         [this](const httplib::Request& req, httplib::Response& res)
@@ -157,7 +157,7 @@ void JsonCmdServer::start()
             res.set_content(response.dump(), "application/json");
         });
 
-    _pImpl->server.listen("0.0.0.0", 33912);
+    _pImpl->server.listen("0.0.0.0", port);
 }
 
 JsonCmdServer::~JsonCmdServer() = default;

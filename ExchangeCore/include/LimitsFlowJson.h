@@ -7,7 +7,7 @@ class JsonCmdServer
 {
 public:
 	JsonCmdServer();
-	void start();
+	void start(int port);
 	~JsonCmdServer();
 
 private:
