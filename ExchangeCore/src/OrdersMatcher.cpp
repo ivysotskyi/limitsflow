@@ -1,5 +1,3 @@
-#pragma once
-
 #include "OrdersMatcher.h"
 
 OrdersMatcher::OrdersMatcher(TradeHandler onTrade)

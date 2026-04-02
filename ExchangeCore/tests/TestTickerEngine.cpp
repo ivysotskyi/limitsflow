@@ -6,8 +6,7 @@
 
 TEST(TickerEngineTest, StartStopEngine)
 {
-    SpscRingBuffer<Order, kOrderRingSize> orderRing;
-    TickerEngine engine(orderRing);
+    TickerEngine engine;
 
     engine.start();
 
@@ -19,16 +18,15 @@ TEST(TickerEngineTest, StartStopEngine)
 
 TEST(TickerEngineTest, PushTwoOrders)
 {
-    SpscRingBuffer<Order, kOrderRingSize> orderRing;
-    TickerEngine engine(orderRing);
+    TickerEngine engine;
 
     engine.start();
 
     Order order1 { 1, 100, 5, OrderSide::Buy, OrderType::Limit };
     Order order2 { 2, 0, 1, OrderSide::Sell, OrderType::Market };
 
-    orderRing.push(order1);
-    orderRing.push(order2);
+    engine.getRing().push(order1);
+    engine.getRing().push(order2);
 
     //we don't expect the matching engine to read the order, execute it and update the last traded price immidiately
     std::this_thread::sleep_for(std::chrono::microseconds(1000));
