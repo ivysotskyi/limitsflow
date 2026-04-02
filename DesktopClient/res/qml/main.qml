@@ -10,7 +10,7 @@ Window {
     title: "LimitsFlow"
     color: "#222222" // dark gray
     
-    property string orderMode: "limit" // limit or market
+    property string orderType: "limit" // limit or market
     property real lastPrice: marketDataModel.lastPrice
 
     RowLayout {
@@ -33,7 +33,8 @@ Window {
                     }
                     text: "Buy"
                     onClicked: {
-                        ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderMode })
+                        ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderType });
+                        marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "buy", orderType);
                     }
                 }
                 // limit/merket switcher
@@ -44,7 +45,7 @@ Window {
                     Button {
                         Layout.fillWidth: true
                         checkable: true
-                        checked: orderMode === "limit"
+                        checked: orderType === "limit"
                         Layout.preferredWidth: 100
 
                         background: Rectangle {
@@ -60,13 +61,13 @@ Window {
                             verticalAlignment: Text.AlignVCenter
                         }
                         
-                        onClicked: orderMode = "limit"
+                        onClicked: orderType = "limit"
                     }
 
                     Button {
                         Layout.fillWidth: true
                         checkable: true
-                        checked: orderMode === "market"
+                        checked: orderType === "market"
                         Layout.preferredWidth: 100
 
                         background: Rectangle {
@@ -82,7 +83,7 @@ Window {
                             verticalAlignment: Text.AlignVCenter
                         }
 
-                        onClicked: orderMode = "market"
+                        onClicked: orderType = "market"
                     }
                 }
                 Text {
@@ -105,7 +106,7 @@ Window {
                 TextField {
                     id: inputPrice
                     Layout.fillWidth: true
-                    visible: orderMode === "limit"
+                    visible: orderType === "limit"
                     placeholderText: "price"
                     horizontalAlignment: Text.AlignRight
                     background: Rectangle {
@@ -121,7 +122,8 @@ Window {
                     }
                     text: "Sell"
                     onClicked: {
-                        ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderMode })
+                        ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderType })
+                        marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "sell", orderType);
                     }
                 }
                 Item { Layout.fillHeight: true } // spacer

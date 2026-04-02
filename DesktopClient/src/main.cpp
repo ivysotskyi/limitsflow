@@ -21,6 +21,62 @@ public:
     {
     }
 
+    void placeOrder(double price, double amount, QString side, QString orderType)
+    {
+		if (side != "buy" && side != "sell") {
+            qWarning() << "Invalid side:" << side;
+            return;
+        }
+
+		if (orderType != "limit" && orderType != "market") {
+            qWarning() << "Invalid order type:" << orderType;
+            return;
+        }
+
+		if (amount <= 0) {
+            qWarning() << "Quantity must be positive:" << amount;
+            return;
+        }
+
+        if (price <= 0 && orderType == "limit") {
+            qWarning() << "Price must be positive for limit orders:" << price;
+            return;
+		}
+
+        QString queryParams =
+            "?symbol=" + _symbol +
+            "&side=" + side +
+            "&quantity=" + QString::number(amount) +
+            "&type=" + orderType;
+        if (orderType == "limit")
+            queryParams += "&price=" + QString::number(price);
+
+        QUrl url("http://" + _ip + ":" + QString::number(_port) + "/order" + queryParams);
+        QNetworkRequest request(url);
+
+        QNetworkReply* reply = pricePollManager.get(request);
+
+        QObject::connect(reply, &QNetworkReply::finished,
+            [this, reply]() {
+                if (reply->error() != QNetworkReply::NoError) {
+                    qWarning() << "Network error:" << reply->errorString();
+                }
+                else {
+                    QByteArray data = reply->readAll();
+                    QJsonDocument doc = QJsonDocument::fromJson(data);
+
+                    if (doc.isObject()) {
+                        QJsonObject obj = doc.object();
+                    }
+                    else {
+                        qWarning() << "Invalid JSON response";
+                    }
+                }
+
+                reply->deleteLater(); // free memory
+            });
+	}
+
     void startMarketDataPolling(MarketDataModel& marketDataModel, int timeIntervalMsec)
     {
         QUrl url("http://" + _ip + ":" + QString::number(_port) + "/ticker/price?symbol=" + _symbol);
@@ -83,11 +139,14 @@ int main(int argc, char *argv[])
 		settings.value("network/port").toInt());
 
     MarketDataModel marketDataModel;
+    marketDataModel.setPlaceOrderFunc([&restApiConnection](double price, double amount, const QString& side, const QString& orderType) {
+        restApiConnection.placeOrder(price, amount, side, orderType);
+	});
     
     restApiConnection.startMarketDataPolling(marketDataModel, 100);
 
     QQmlApplicationEngine engine;
-	engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
+    engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;
