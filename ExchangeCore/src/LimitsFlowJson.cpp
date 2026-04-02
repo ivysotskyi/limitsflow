@@ -136,6 +136,8 @@ void JsonCmdServer::start()
 			              << " price=" << order.price
 			              << " quantity=" << order.quantity
 			              << std::endl;
+                //here we push (copy) an order into a ring internal memory, that's why
+                //we don't care that stack order object is destroyed once we out of this lambda
                 _pImpl->tickers[symbol]->getRing().push(order);
             } else
             {
@@ -144,8 +146,6 @@ void JsonCmdServer::start()
                     {"warning", "empty order"}
                 };
             }
-
-            std::this_thread::sleep_for(std::chrono::microseconds(1000));
 
             if (response.empty())
             {
