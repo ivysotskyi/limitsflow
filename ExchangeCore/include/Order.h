@@ -15,8 +15,8 @@ enum class OrderType {
 struct Order
 {
 	std::uint64_t id = 0;
-	double price = 0;
-	double quantity = 0;
+	int64_t price = 0;
+	int64_t quantity = 0;
 	OrderSide side = OrderSide::Buy;
 	OrderType type = OrderType::Limit;
 };

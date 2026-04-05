@@ -10,7 +10,7 @@ TEST(TickerEngineTest, StartStopEngine)
 
     engine.start();
 
-    double lastPrice = engine.readState();
+    int64_t lastPrice = engine.readState();
     EXPECT_EQ(0, lastPrice);
 
     engine.stop();
@@ -31,7 +31,7 @@ TEST(TickerEngineTest, PushTwoOrders)
     //we don't expect the matching engine to read the order, execute it and update the last traded price immidiately
     std::this_thread::sleep_for(std::chrono::microseconds(1000));
 
-    double lastPrice = engine.readState();
+    int64_t lastPrice = engine.readState();
 
     EXPECT_EQ(100, lastPrice);
 

@@ -4,26 +4,47 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+struct Instrument
+{
+    std::unique_ptr<TickerEngine> tickerEngine;
+    //priceScale = 1/tick_size. If price tick size is 0.1 USD - then priceScale is 10
+    int64_t priceScale = 1;
+    //quantityScale = 1/lot_step. If lot step is 0.001 of instrument - then quantityScale is 1000
+    int64_t quantityScale = 1;
+};
+
 struct JsonCmdServer::Impl
 {
     Impl()
     {
         //unique_ptr, because internal atomics are non-copiable, non-movable
         tickers.emplace("BTC", std::make_unique<TickerEngine>());
-        tickers.emplace("SPX", std::make_unique<TickerEngine>());
+        tickers.emplace("ES", std::make_unique<TickerEngine>());
+        tickers.emplace("EUR", std::make_unique<TickerEngine>());
 
-        tickers["BTC"]->start();
-        tickers["SPX"]->start();
+        tickers["BTC"].priceScale = 10;
+        //real futures ticks for ES (SPX) is 0.25 dollars
+        tickers["ES"].priceScale = 4;
+        tickers["EUR"].priceScale = 100000;
+
+        tickers["BTC"].quantityScale = 1000;
+        tickers["ES"].quantityScale = 1;
+        tickers["EUR"].quantityScale = 1;
+
+        for (auto& ticker : tickers) {
+            ticker.second.tickerEngine->start();
+        }
     }
 
     ~Impl()
     {
-        tickers["BTC"]->stop();
-        tickers["SPX"]->stop();
+        for (auto& ticker : tickers) {
+            ticker.second.tickerEngine->stop();
+        }
     }
 
 	httplib::Server server;
-    std::map<std::string, std::unique_ptr<TickerEngine>> tickers;
+    std::map<std::string, Instrument> tickers;
 };
 
 JsonCmdServer::JsonCmdServer()
@@ -52,7 +73,61 @@ void JsonCmdServer::start()
                 {
                     response = {
                         {"symbol", symbol},
-                        {"price", _pImpl->tickers[symbol]->readState()}
+                        {"price", _pImpl->tickers[symbol].tickerEngine->readState()}
+                    };
+                }
+            }
+
+            res.set_content(response.dump(), "application/json");
+        });
+
+    _pImpl->server.Get("/ticker/price_scale",
+        [this](const httplib::Request& req, httplib::Response& res)
+        {
+            nlohmann::json response;
+
+            if (req.has_param("symbol"))
+            {
+                std::string symbol = req.get_param_value("symbol");
+
+                if (_pImpl->tickers.count(symbol) == 0)
+                {
+                    response = {
+                        {"symbol", symbol},
+                        {"error", "symbol not found"}
+                    };
+                } else
+                {
+                    response = {
+                        {"symbol", symbol},
+                        {"price_scale", _pImpl->tickers[symbol].priceScale}
+                    };
+                }
+            }
+
+            res.set_content(response.dump(), "application/json");
+        });
+
+    _pImpl->server.Get("/ticker/quantity_scale",
+        [this](const httplib::Request& req, httplib::Response& res)
+        {
+            nlohmann::json response;
+
+            if (req.has_param("symbol"))
+            {
+                std::string symbol = req.get_param_value("symbol");
+
+                if (_pImpl->tickers.count(symbol) == 0)
+                {
+                    response = {
+                        {"symbol", symbol},
+                        {"error", "symbol not found"}
+                    };
+                } else
+                {
+                    response = {
+                        {"symbol", symbol},
+                        {"quantity_scale", _pImpl->tickers[symbol].quantityScale}
                     };
                 }
             }
@@ -102,11 +177,11 @@ void JsonCmdServer::start()
             }
             if (req.has_param("quantity"))
             {
-                order.quantity = std::stod(req.get_param_value("quantity"));
+                order.quantity = std::stoll(req.get_param_value("quantity"));
             }
             if (req.has_param("price"))
             {
-                order.price = std::stod(req.get_param_value("price"));
+                order.price = std::stoll(req.get_param_value("price"));
             }
             if (req.has_param("timestamp"))
             {
@@ -138,7 +213,7 @@ void JsonCmdServer::start()
 			              << std::endl;
                 //here we push (copy) an order into a ring internal memory, that's why
                 //we don't care that stack order object is destroyed once we out of this lambda
-                _pImpl->tickers[symbol]->getRing().push(order);
+                _pImpl->tickers[symbol].tickerEngine->getRing().push(order);
             } else
             {
                 response = {
