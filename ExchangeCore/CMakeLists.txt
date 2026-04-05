@@ -23,7 +23,7 @@ set(SOURCES_LIB
 set(HEADERS_LIB
     include/Order.h
     include/OrdersMatcher.h
-	include/SpscRingBuffer.h
+    include/SpscRingBuffer.h
     include/Trade.h
     include/LimitsFlowJson.h
     include/TickerEngine.h
@@ -49,7 +49,7 @@ target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
-	tests/TestOrdersMatcher.cpp
+    tests/TestOrdersMatcher.cpp
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerEngine.cpp
 )
@@ -61,3 +61,12 @@ target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest GTest::gmock)
 enable_testing()
 include(GoogleTest)
 gtest_discover_tests(ExchangeCoreTests)
+
+#############################
+# benchmarks executables    #
+set(SOURCEBENCHMARKS
+    benchmarks/main.cpp
+    benchmarks/ThroughputBenchmark.cpp
+)
+add_executable(Benchmarks ${SOURCEBENCHMARKS})
+target_link_libraries(Benchmarks PRIVATE ExchangeCoreLib)
