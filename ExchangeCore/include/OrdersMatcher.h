@@ -17,8 +17,8 @@ public:
 	void submit(const Order& order);
 private:
 
-	std::map<double, std::deque<Order>, std::greater<>> _bids;
-	std::map<double, std::deque<Order>> _asks;
+	std::map<int64_t, std::deque<Order>, std::greater<>> _bids;
+	std::map<int64_t, std::deque<Order>> _asks;
 
 	TradeHandler _onTrade;
 };

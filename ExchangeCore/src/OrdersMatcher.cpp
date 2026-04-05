@@ -9,7 +9,7 @@ void OrdersMatcher::submit(const Order& order)
 {
 	if (order.side == OrderSide::Buy)
 	{
-		double remainingQuantity = order.quantity;
+		int64_t remainingQuantity = order.quantity;
 
 		while (remainingQuantity > 0)
 		{
@@ -54,7 +54,7 @@ void OrdersMatcher::submit(const Order& order)
 	}
 	else if (order.side == OrderSide::Sell)
 	{
-		double remainingQuantity = order.quantity;
+		int64_t remainingQuantity = order.quantity;
 
 		while (remainingQuantity > 0)
 		{

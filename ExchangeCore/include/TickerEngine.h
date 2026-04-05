@@ -39,7 +39,7 @@ public:
 
     //not sure this API should be part of this class
     //better to read the state from different thread - so that it does not slow down MatchingEngine
-    double readState() const
+    int64_t readState() const
     {
         return _lastPrice.load(std::memory_order_acquire);
     }
@@ -59,7 +59,7 @@ private:
     //double buffer pointer flip
     //tripple buffer
     //these would require performance unit test and measurements
-    alignas(64) std::atomic<double> _lastPrice;
+    alignas(64) std::atomic<int64_t> _lastPrice;
 
     std::thread _thread;
     std::atomic<bool> _running {false};
