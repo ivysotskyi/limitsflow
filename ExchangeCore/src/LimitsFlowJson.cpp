@@ -158,6 +158,9 @@ void JsonCmdServer::start()
 
             nlohmann::json response;
 
+            double priceInput = 0;
+            double quantityInput = 0;
+
             std::string symbol;
             if (req.has_param("symbol"))
             {
@@ -190,11 +193,11 @@ void JsonCmdServer::start()
             }
             if (req.has_param("quantity"))
             {
-                order.quantity = std::stoll(req.get_param_value("quantity"));
+                quantityInput = std::stod(req.get_param_value("quantity"));
             }
             if (req.has_param("price"))
             {
-                order.price = std::stoll(req.get_param_value("price"));
+                priceInput = std::stod(req.get_param_value("price"));
             }
             if (req.has_param("timestamp"))
             {
@@ -209,7 +212,7 @@ void JsonCmdServer::start()
                         {"error", "no symbol provided"}
                     };
             }
-            else if(order.quantity == 0)
+            else if(quantityInput == 0)
             {
                 response = {
                     {"symbol", symbol},
@@ -229,8 +232,8 @@ void JsonCmdServer::start()
                 }
                 else
                 {
-                    order.price *= itFoundTicker->second.priceScale;
-					order.quantity *= itFoundTicker->second.quantityScale;
+                    order.price = priceInput * itFoundTicker->second.priceScale;
+					order.quantity = quantityInput * itFoundTicker->second.quantityScale;
 
                     // TODO: validate price and quantity with tick size and lot step of this symbol
 
