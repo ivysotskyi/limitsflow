@@ -14,6 +14,7 @@ set(DESKTOP_HEADERS
 set(DESKTOP_RESOURCES
     res/qml.qrc
 	res/qml/main.qml
+	res/qml/Panel.qml
 )
 
 add_executable(DesktopClient ${DESKTOP_SOURCES} ${DESKTOP_HEADERS} ${DESKTOP_RESOURCES})
