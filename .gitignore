@@ -40,3 +40,6 @@
 # debug information files
 *.dwo
 /build
+
+# Qt information files
+/.qtcreator
