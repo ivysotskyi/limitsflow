@@ -1,42 +1,9 @@
 #include "LimitsFlowJson.h"
+#include "TickerContext.h"
 #include "TickerEngine.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
-
-struct TickerContext
-{
-    TickerContext()
-        : tickerEngine(std::make_unique<TickerEngine>())
-    {
-    }
-
-    TickerContext(int64_t priceScale_, int64_t quantityScale_)
-        : tickerEngine(std::make_unique<TickerEngine>())
-		, priceScale(priceScale_)
-		, quantityScale(quantityScale_)
-    {
-    }
-
-    //unique_ptr, because internal atomics are non-copiable, non-movable
-    std::unique_ptr<TickerEngine> tickerEngine;
-
-    //priceScale = 1/tick_size. If price tick size (price step) is 0.1 USD - then priceScale is 10
-    int64_t priceScale = 1;
-
-    //quantityScale = 1/lot_step. If lot step is 0.001 of trading instrument - then quantityScale is 1000
-    int64_t quantityScale = 1;
-
-    double getTickSize() const
-    {
-        return 1. / priceScale;
-	}
-
-    double getLotStep() const
-    {
-        return 1. / quantityScale;
-	}
-};
 
 struct JsonCmdServer::Impl
 {
@@ -158,8 +125,8 @@ void JsonCmdServer::start()
 
             nlohmann::json response;
 
-            double priceInput = 0;
-            double quantityInput = 0;
+            std::string priceInput;
+            std::string quantityInput;
 
             std::string symbol;
             if (req.has_param("symbol"))
@@ -193,11 +160,11 @@ void JsonCmdServer::start()
             }
             if (req.has_param("quantity"))
             {
-                quantityInput = std::stod(req.get_param_value("quantity"));
+                quantityInput = req.get_param_value("quantity");
             }
             if (req.has_param("price"))
             {
-                priceInput = std::stod(req.get_param_value("price"));
+                priceInput = req.get_param_value("price");
             }
             if (req.has_param("timestamp"))
             {
@@ -212,13 +179,6 @@ void JsonCmdServer::start()
                         {"error", "no symbol provided"}
                     };
             }
-            else if(quantityInput == 0)
-            {
-                response = {
-                    {"symbol", symbol},
-                    {"warning", "empty order"}
-                };
-            }
             else
             {
                 auto itFoundTicker = _pImpl->tickers.find(symbol);
@@ -232,8 +192,32 @@ void JsonCmdServer::start()
                 }
                 else
                 {
-                    order.price = priceInput * itFoundTicker->second.priceScale;
-					order.quantity = quantityInput * itFoundTicker->second.quantityScale;
+                    if (order.type == OrderType::Limit &&
+                        !TickerContext::convertStrFloatNumToScaledInt(order.price, priceInput, itFoundTicker->second.priceScale))
+                    {
+                        response = {
+                            {"symbol", symbol},
+                            {"error", "invalid price format"}
+                        };
+                        res.set_content(response.dump(), "application/json");
+                        return;
+                    }
+                    if (!TickerContext::convertStrFloatNumToScaledInt(order.quantity, quantityInput, itFoundTicker->second.quantityScale))
+                    {
+                        response = {
+                            {"symbol", symbol},
+                            {"error", "invalid quantity format"}
+                        };
+                        res.set_content(response.dump(), "application/json");
+                        return;
+                    }
+                    else if (order.quantity <= 0)
+                    {
+                        response = {
+                            {"symbol", symbol},
+                            {"warning", "empty order"}
+                        };
+                    }
 
                     // TODO: validate price and quantity with tick size and lot step of this symbol
 
