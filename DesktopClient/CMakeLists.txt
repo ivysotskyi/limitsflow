@@ -4,10 +4,12 @@ find_package(Qt6 COMPONENTS Core Quick Network REQUIRED)
 
 set(DESKTOP_SOURCES
     src/main.cpp
+	src/RESTApiConnection.cpp
 	src/models/MarketDataModel.cpp
 )
 
 set(DESKTOP_HEADERS
+	include/RESTApiConnection.h
 	include/models/MarketDataModel.h
 )
 
