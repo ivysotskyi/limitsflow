@@ -56,19 +56,19 @@ namespace TestTickerContext
 
     TEST_F(TestConvertStrFloatNumToScaledInt, TooPreciseNumbers)
     {
-        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "8023.3716263", 1000)); // Empty string
+        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "8023.3716263", 1000));
         EXPECT_EQ(outputNum, 8023371);
     }
 
     TEST_F(TestConvertStrFloatNumToScaledInt, NonPowerOfTenScale)
     {
-        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "8023.25", 4)); // Empty string
+        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "8023.25", 4));
         EXPECT_EQ(outputNum, 32093);
 
-        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "1.75", 4)); // Empty string
+        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "1.75", 4));
         EXPECT_EQ(outputNum, 7);
 
-        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "2.1", 5)); // Empty string
+        EXPECT_TRUE(TickerContext::convertStrFloatNumToScaledInt(outputNum, "2.1", 5));
         EXPECT_EQ(outputNum, 10);
     }
 }
