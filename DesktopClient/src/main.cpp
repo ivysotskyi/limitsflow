@@ -1,22 +1,10 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
-#include <QQmlContext.h>
-#include <QTimer.h>
+#include <QQmlContext>
+#include <QSettings>
 
-#include <random>
-
+#include "RESTApiConnection.h"
 #include "models/MarketDataModel.h"
-
-void startMarketDataPolling(MarketDataModel& marketDataModel, int timeIntervalMsec)
-{
-    marketDataModel.setLastPrice(90000.5); // TODO : remove
-    QTimer * timer = new QTimer(&marketDataModel);
-    QObject::connect(timer, &QTimer::timeout, [&marketDataModel]() {
-		double delta = (std::rand() % 10 - 5) / 10.0; // TODO : implement API connection and get real data
-        marketDataModel.setLastPrice(marketDataModel.getLastPrice() + delta);
-        });
-    timer->start(timeIntervalMsec);
-}
 
 int main(int argc, char *argv[])
 {
@@ -25,13 +13,32 @@ int main(int argc, char *argv[])
 #endif
 
     QGuiApplication app(argc, argv);
+
+    QCoreApplication::setOrganizationName("LimitsFlow");
+    QCoreApplication::setApplicationName("LimitsFlowDesktop");
+
+    QSettings settings("config.ini", QSettings::IniFormat);
     
+    // TODO make UI for these settings later
+    settings.setValue("network/ip", "127.0.0.1");
+    settings.setValue("network/port", 33912);
+    settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 1000);
+
+    RESTApiConnection restApiConnection(
+        settings.value("network/ip").toString(),
+		settings.value("network/port").toInt());
+
+
     MarketDataModel marketDataModel;
-    
-    startMarketDataPolling(marketDataModel, 100);
+    marketDataModel.setPlaceOrderFunc([&restApiConnection](double price, double amount, const QString& side, const QString& orderType) {
+        restApiConnection.placeOrder(price, amount, side, orderType);
+	});
+
+    const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
+    restApiConnection.startMarketDataPolling(marketDataModel, timeIntervalMsec);
 
     QQmlApplicationEngine engine;
-	engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
+    engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;
