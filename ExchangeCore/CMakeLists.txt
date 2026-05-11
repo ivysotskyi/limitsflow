@@ -70,6 +70,7 @@ gtest_discover_tests(ExchangeCoreTests)
 set(SOURCEBENCHMARKS
     benchmarks/main.cpp
     benchmarks/ThroughputBenchmark.cpp
+    benchmarks/OrdersMatcherBenchmark.cpp
 )
 add_executable(Benchmarks ${SOURCEBENCHMARKS})
 target_link_libraries(Benchmarks PRIVATE ExchangeCoreLib)
