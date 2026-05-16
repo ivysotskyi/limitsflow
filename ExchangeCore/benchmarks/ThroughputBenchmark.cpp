@@ -1,7 +1,11 @@
 #include "ThroughputBenchmark.h"
 #include "TickerEngine.h"
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <numeric>
+#include <vector>
 #include <chrono>
 
 void runThroughputTests()
@@ -91,18 +95,46 @@ void runMatcherPerformanceTest()
     for (int i = 0; i < 20; ++i)
     {
         tradesExecuted = 0;
+        std::vector<uint64_t> orderLatencies;
+        orderLatencies.reserve(ordersToSubmit);
+
         auto start_time = std::chrono::high_resolution_clock::now();
-        for (int i = 0; i < ordersToSubmit; ++i)
+        for (int j = 0; j < ordersToSubmit; ++j)
         {
             const int64_t price = 43000 + (std::rand() % 14000); // random price between 43000 and 57000
             const int16_t quantity = 1 + (std::rand() % 5000); // random quantity between 1 and 5000
 
+            const auto order_start = std::chrono::high_resolution_clock::now();
             matcher.submit(Order{ ++orderId, price, quantity,
-                std::rand()%2 == 0 ? OrderSide::Sell : OrderSide::Buy,
+                std::rand() % 2 == 0 ? OrderSide::Sell : OrderSide::Buy,
                 OrderType::Limit });
+            const auto order_end = std::chrono::high_resolution_clock::now();
+
+            orderLatencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(order_end - order_start).count());
         }
         auto end_time = std::chrono::high_resolution_clock::now();
-        std::cout << "orders/trades: " << ordersToSubmit << "/" << tradesExecuted << " in " << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms." << std::endl;
+
+        std::sort(orderLatencies.begin(), orderLatencies.end());
+        auto percentile = [&](double p) {
+            const auto index = static_cast<size_t>(std::ceil((p / 100.0) * orderLatencies.size()));
+            return orderLatencies[index - 1];
+        };
+
+        const uint64_t p50 = percentile(50.0);
+        const uint64_t p90 = percentile(90.0);
+        const uint64_t p99 = percentile(99.0);
+        const uint64_t p999 = percentile(99.9);
+        const uint64_t p9999 = percentile(99.99);
+        const uint64_t p99999 = percentile(99.999);
+        const uint64_t average = std::accumulate(orderLatencies.begin(), orderLatencies.end(), uint64_t{0}) / orderLatencies.size();
+
+        std::cout << "orders/trades: " << ordersToSubmit << "/" << tradesExecuted << " in "
+                  << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. "
+                  << "latency p50=" << (p50 / 1000.0) << "us p90=" << (p90 / 1000.0)
+                  << "us p99=" << (p99 / 1000.0) << "us p99.9=" << (p999 / 1000.0)
+                  << "us p99.99=" << (p9999 / 1000.0) << "us "
+                  << "p99.999=" << (p99999 / 1000.0) << "us "
+                  << "us avg=" << (average / 1000.0) << "us" << std::endl;
     }
     std::cout << "executing trades" << std::endl;
 
