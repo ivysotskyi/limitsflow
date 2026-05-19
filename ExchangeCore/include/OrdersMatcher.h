@@ -5,9 +5,6 @@
 
 #include <deque>
 #include <map>
-#include <functional>
-
-using TradeHandler = std::function<void(const Trade&)>;
 
 class OrdersMatcher
 {

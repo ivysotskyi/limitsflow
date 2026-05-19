@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 
 struct Trade
 {
@@ -11,3 +12,5 @@ struct Trade
 
 	bool operator == (const Trade&) const;
 };
+
+using TradeHandler = std::function<void(const Trade&)>;

@@ -26,7 +26,7 @@ set(HEADERS_LIB
     include/Order.h
     include/OrdersMatcher.h
     include/SpscRingBuffer.h
-	  include/TickerContext.h
+	include/TickerContext.h
     include/TickerEngine.h
     include/Trade.h
 )
@@ -52,9 +52,11 @@ target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
 set(SOURCESTESTS
     tests/main.cpp
     tests/TestOrdersMatcher.cpp
+    tests/TestOrdersMatcherArray.cpp
     tests/TestSpscRingBuffer.cpp
 	tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
+    tests/TestIntrusiveOrdersPool.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
