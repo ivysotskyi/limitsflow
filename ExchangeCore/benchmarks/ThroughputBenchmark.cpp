@@ -1,5 +1,6 @@
 #include "ThroughputBenchmark.h"
 #include "TickerEngine.h"
+#include "OrdersMatcherArray.h"
 
 #include <algorithm>
 #include <cmath>
@@ -60,7 +61,8 @@ void runMatcherPerformanceTest()
         ++tradesExecuted;
         };
 
-    OrdersMatcher matcher(onTrade);
+    //OrdersMatcher matcher(onTrade);
+    OrdersMatcherArray<100000, 150000000> matcher(onTrade);
 
     uint64_t orderId = 0;
 

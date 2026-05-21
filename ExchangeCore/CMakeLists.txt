@@ -25,6 +25,7 @@ set(HEADERS_LIB
     include/LimitsFlowJson.h
     include/Order.h
     include/OrdersMatcher.h
+    include/OrdersMatcherArray.h
     include/SpscRingBuffer.h
     include/TickerContext.h
     include/TickerEngine.h
@@ -74,4 +75,5 @@ set(SOURCEBENCHMARKS
     benchmarks/ThroughputBenchmark.cpp
 )
 add_executable(Benchmarks ${SOURCEBENCHMARKS})
+target_include_directories(Benchmarks PUBLIC include)
 target_link_libraries(Benchmarks PRIVATE ExchangeCoreLib)

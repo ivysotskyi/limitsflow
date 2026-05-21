@@ -13,6 +13,8 @@ struct PriceLevel
     Order* head = nullptr;
     // newest added order - quick add to the end of the queue
     Order* tail = nullptr;
+    // next non-empty price level (cached for O(1) best-price jump in popFront)
+    size_t nextNonEmpty = std::numeric_limits<size_t>::max();
 };
 
 template <size_t MaxPriceLevels, size_t PoolSize = 1000000u>
@@ -120,23 +122,24 @@ private:
             priceLevel.tail = node;
         }
 
-        // update best price tracking
+        // update best price tracking and maintain nextNonEmpty pointers
         if (wasEmpty)
         {
             if (order.side == OrderSide::Buy)
             {
+                priceLevel.nextNonEmpty = _maxBidPrice;  // new level points to old best
                 if (_maxBidPrice == std::numeric_limits<size_t>::max() || priceIdx > _maxBidPrice)
-                    _maxBidPrice = priceIdx;
+                    _maxBidPrice = priceIdx;  // this level becomes new best
             }
             else  // Sell
             {
+                priceLevel.nextNonEmpty = _minAskPrice;  // new level points to old best
                 if (_minAskPrice == MaxPriceLevels || priceIdx < _minAskPrice)
-                    _minAskPrice = priceIdx;
+                    _minAskPrice = priceIdx;  // this level becomes new best
             }
         }
     }
 
-    // remove and free the front node of a price level
     void popFront(PriceLevel& priceLevel, size_t priceIdx, OrderSide side)
     {
         auto node = priceLevel.head;
@@ -148,30 +151,18 @@ private:
         else
             priceLevel.tail = nullptr;
 
-        // if level became empty, update best price trackers
+        // if level became empty, update best price trackers via O(1) cached next-level jump
         if (!priceLevel.head)
         {
             if (side == OrderSide::Sell && priceIdx == _minAskPrice)
             {
-                // find next non-empty ask level
-                // (O(n) lookup here - edge case is a big gap in price levels
-                // and add/execute limit / market orders at the edge of the gap
-                while (_minAskPrice < MaxPriceLevels && !_asks[_minAskPrice].head)
-                    ++_minAskPrice;
+                // O(1) jump to next non-empty ask level instead of linear scan
+                _minAskPrice = _asks[priceIdx].nextNonEmpty;
             }
             else if (side == OrderSide::Buy && priceIdx == _maxBidPrice)
             {
-                // find next non-empty bid level (downcount), or mark invalid if none
-                if (priceIdx > 0)
-                {
-                    _maxBidPrice = priceIdx - 1;
-                    while (_maxBidPrice > 0 && !_bids[_maxBidPrice].head)
-                        --_maxBidPrice;
-                }
-                else
-                {
-                    _maxBidPrice = std::numeric_limits<size_t>::max();  // no more bids
-                }
+                // O(1) jump to previous non-empty bid level instead of linear scan
+                _maxBidPrice = _bids[priceIdx].nextNonEmpty;
             }
         }
 
