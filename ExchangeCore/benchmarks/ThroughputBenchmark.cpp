@@ -34,7 +34,7 @@ void runThroughputTests()
         }
     });
 
-    const uint32_t pushDurationSec = 5;
+    const uint32_t pushDurationSec = 1;
     std::this_thread::sleep_for(std::chrono::seconds(pushDurationSec));
     
     producerRunning.store(false);
@@ -69,10 +69,10 @@ void runMatcherPerformanceTest()
     std::cout << "adding 100M limit orders..." << std::endl;
 
     // create limit orders around price 45k-55k to fill the order book
-    for (int i = 0; i < 1000; ++i)
+    for (int i = 0; i < 100; ++i)
     {
         auto start_time = std::chrono::high_resolution_clock::now();
-        for (int i = 0; i < 50000; ++i)
+        for (int i = 0; i < 500000; ++i)
         {
             // buy orders
             int64_t price = 45000 + (std::rand() % 5000); // random price between 45000 and 50000
@@ -87,13 +87,14 @@ void runMatcherPerformanceTest()
             matcher.submit(Order{ ++orderId, price, quantity,OrderSide::Sell, OrderType::Limit });
         }
         auto end_time = std::chrono::high_resolution_clock::now();
-        std::cout << "Added 100k orders in " << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms." << "Total limit orders: " << orderId << std::endl;
+        std::cout << "Added 1M orders in " << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms." << "Total limit orders: " << orderId << std::endl;
     }
     std::cout << "finished adding 100M limit orders" << std::endl;
 
     std::cout << "executing trades..." << std::endl;
     // trade execution test - submit limit orders around price 43-57k to trigger trades and measure execution time
-    const int ordersToSubmit = 1000000;
+    //const int ordersToSubmit = 1000000;
+    const int ordersToSubmit = 100000;
     for (int i = 0; i < 20; ++i)
     {
         tradesExecuted = 0;
