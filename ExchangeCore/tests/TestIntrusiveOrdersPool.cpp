@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "Order.h"
+#include "OrdersPool.h"
 
 using namespace std;
 
@@ -8,10 +8,10 @@ TEST(OrdersPoolTests, AllocFreeReuseBehavior)
 {
     OrdersPool<4> pool;
 
-    Order* a = pool.alloc();
-    Order* b = pool.alloc();
-    Order* c = pool.alloc();
-    Order* d = pool.alloc();
+    OrderListNode* a = pool.alloc();
+    OrderListNode* b = pool.alloc();
+    OrderListNode* c = pool.alloc();
+    OrderListNode* d = pool.alloc();
 
     // all allocated and distinct
     ASSERT_NE(a, nullptr);
@@ -26,12 +26,12 @@ TEST(OrdersPoolTests, AllocFreeReuseBehavior)
     ASSERT_NE(c, d);
 
     // pool exhausted
-    Order* e = pool.alloc();
+    OrderListNode* e = pool.alloc();
     ASSERT_EQ(e, nullptr);
 
     // free one and allocate - should reuse
     pool.free(b);
-    Order* f = pool.alloc();
+    OrderListNode* f = pool.alloc();
     ASSERT_EQ(f, b);
 
     // return the reused node back to the pool so all slots are free
@@ -42,10 +42,10 @@ TEST(OrdersPoolTests, AllocFreeReuseBehavior)
     pool.free(c);
     pool.free(d);
 
-    Order* p1 = pool.alloc();
-    Order* p2 = pool.alloc();
-    Order* p3 = pool.alloc();
-    Order* p4 = pool.alloc();
+    OrderListNode* p1 = pool.alloc();
+    OrderListNode* p2 = pool.alloc();
+    OrderListNode* p3 = pool.alloc();
+    OrderListNode* p4 = pool.alloc();
 
     EXPECT_NE(p1, nullptr);
     EXPECT_NE(p2, nullptr);
@@ -69,7 +69,7 @@ TEST(OrdersPoolTests, AllocatedNodesAreDistinctAndStable)
     ASSERT_NE(p0, p2);
 
     // modify a field and free; after reuse the pointer should be same address
-    p1->id = 42;
+    p1->data.id = 42;
     pool.free(p1);
 
     auto p1b = pool.alloc();
@@ -118,7 +118,7 @@ TEST(OrdersPoolTests, StressAllocFree)
     OrdersPool<64> pool;
     for (int iter = 0; iter < 1000; ++iter)
     {
-        std::vector<Order*> v;
+        std::vector<OrderListNode*> v;
         for (int i = 0; i < 64; ++i)
         {
             auto p = pool.alloc();
