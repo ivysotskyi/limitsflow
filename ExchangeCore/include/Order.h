@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <memory>
 
 enum class OrderSide {
 	Sell = 1,
@@ -34,35 +35,48 @@ template <size_t MaxOrders>
 class OrdersPool
 {
 public:
-    OrdersPool() : _freeListHead(&_orders[0])
-    {
-        //link all orders in the pool into a free list
-        for (size_t i = 0; i < MaxOrders - 1; ++i)
-        {
-            _orders[i].next = &_orders[i + 1];
-        }
-        _orders[MaxOrders - 1].next = nullptr;
-    }
-    inline Order* alloc()
-    {
-        if (_freeListHead == nullptr)
-        {
-            return nullptr; // pool exhausted
-        }
+    OrdersPool();
+    inline Order* alloc();
+    inline void free(Order* order);
 
-        Order* order = _freeListHead;
-        _freeListHead = _freeListHead->next;
-        return order;
-    }
-    inline void free(Order* order)
-    {
-        order->next = _freeListHead;
-        _freeListHead = order;
-    }
-
-    private:
-    Order _orders[MaxOrders];
+private:
+    std::unique_ptr<Order[]> _ordersArrPtr;
+    Order* _orders; // pointer for array above for convenience
     //this pointer chain of free orders is not cache friendly
     //It could be quicker to have a separate array of free order indexes
     Order* _freeListHead;
 };
+
+template<size_t MaxOrders>
+inline OrdersPool<MaxOrders>::OrdersPool()
+    : _ordersArrPtr(std::make_unique<Order[]>(MaxOrders))
+    , _orders(_ordersArrPtr.get())
+    , _freeListHead(&_orders[0])
+{
+    //link all orders in the pool into a free list
+    for (size_t i = 0; i < MaxOrders - 1; ++i)
+    {
+        _orders[i].next = &_orders[i + 1];
+    }
+    _orders[MaxOrders - 1].next = nullptr;
+}
+
+template<size_t MaxOrders>
+inline Order* OrdersPool<MaxOrders>::alloc()
+{
+    if (_freeListHead == nullptr)
+    {
+        return nullptr; // pool exhausted
+    }
+
+    Order* order = _freeListHead;
+    _freeListHead = _freeListHead->next;
+    return order;
+}
+
+template<size_t MaxOrders>
+inline void OrdersPool<MaxOrders>::free(Order* order)
+{
+    order->next = _freeListHead;
+    _freeListHead = order;
+}
