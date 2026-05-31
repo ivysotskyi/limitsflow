@@ -1,4 +1,4 @@
-#include "Order.h"
+#include "OrdersPool.h"
 #include "Trade.h"
 
 #include <algorithm>
@@ -10,9 +10,9 @@
 struct PriceLevel
 {
     // oldest added order - first to execute
-    Order* head = nullptr;
+    OrderListNode* head = nullptr;
     // newest added order - quick add to the end of the queue
-    Order* tail = nullptr;
+    OrderListNode* tail = nullptr;
 };
 
 template <size_t MaxPriceLevels, size_t PoolSize = 1000000u>
@@ -57,13 +57,13 @@ public:
                 return;
             }
 
-            Order* maker = oppositePriceLevel[bestPrice].head;
+            OrderListNode* maker = oppositePriceLevel[bestPrice].head;
 
             // enforce limit price bounds: buy taker only matches asks <= price, sell taker only matches bids >= price
             if (order.type == OrderType::Limit)
             {
-                if (order.side == OrderSide::Buy && maker->price > order.price ||
-                    order.side == OrderSide::Sell && maker->price < order.price)
+                if (order.side == OrderSide::Buy && maker->data.price > order.price ||
+                    order.side == OrderSide::Sell && maker->data.price < order.price)
                 {
                     Order remainingOrder = order;
                     remainingOrder.quantity = remaining;
@@ -72,18 +72,18 @@ public:
                 }
             }
 
-            if (remaining >= maker->quantity)
+            if (remaining >= maker->data.quantity)
             {
-                Trade t{ maker->id, order.id, maker->quantity, maker->price };
-                remaining -= maker->quantity;
+                Trade t{ maker->data.id, order.id, maker->data.quantity, maker->data.price };
+                remaining -= maker->data.quantity;
 
                 popFront(oppositePriceLevel[bestPrice], bestPrice, oppositeSide);
                 _onTrade(t);
             }
             else
             {
-                Trade t{ maker->id, order.id, remaining, maker->price };
-                maker->quantity -= remaining;
+                Trade t{ maker->data.id, order.id, remaining, maker->data.price };
+                maker->data.quantity -= remaining;
                 remaining = 0;
                 _onTrade(t);
             }
@@ -94,20 +94,18 @@ private:
     // append a new node representing `order` to the given price level
     void appendToLevel(PriceLevel& priceLevel, const Order& order)
     {
-        Order* node = _pool->alloc();
-        if (!node) return; // pool exhausted. Worth adding some counter for this
+        OrderListNode* node = _pool->alloc();
 
-        node->id = order.id;
-        node->price = order.price;
-        node->quantity = order.quantity;
-        node->side = order.side;
-        node->type = order.type;
+        if (!node) // pool exhausted. Worth adding some counter for this
+            return;
+
+        node->data = order;
         node->next = nullptr;
         node->prev = nullptr;
 
         size_t priceIdx = static_cast<size_t>(order.price);
 
-        bool wasEmpty = (priceLevel.head == nullptr);
+        const bool wasEmpty = (priceLevel.head == nullptr);
 
         if (!priceLevel.head)
         {
@@ -179,7 +177,7 @@ private:
     // best prices for O(1) matching
     size_t _minAskPrice = MaxPriceLevels;  // no asks if >= MaxPriceLevels
     size_t _maxBidPrice = static_cast<size_t>(-1);  // no bids initially
-    //pool of orders for intrusive linked lists - avoids dynamic memory allocation
+    //pool of orders for intrusive linked lists - avoids dynamic memory reallocation
     std::unique_ptr<OrdersPool<kPoolSize>> _pool;
     TradeHandler _onTrade;
 };

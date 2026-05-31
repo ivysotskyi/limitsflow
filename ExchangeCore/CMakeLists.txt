@@ -15,15 +15,17 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #    core library           #
 set(SOURCES_LIB
     src/LimitsFlowJson.cpp
-    src/Order.cpp
     src/OrdersMatcher.cpp
-	src/TickerContext.cpp
+    src/OrdersPool.cpp
+    src/TickerContext.cpp
     src/TickerEngine.cpp
     src/Trade.cpp
 )
 set(HEADERS_LIB
     include/LimitsFlowJson.h
     include/Order.h
+    include/OrdersList.h
+    include/OrdersPool.h
     include/OrdersMatcher.h
     include/OrdersMatcherArray.h
     include/SpscRingBuffer.h
@@ -55,7 +57,7 @@ set(SOURCESTESTS
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
     tests/TestSpscRingBuffer.cpp
-	tests/TestTickerContext.cpp
+    tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
     tests/TestIntrusiveOrdersPool.cpp
 )
