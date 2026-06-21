@@ -15,18 +15,21 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #    core library           #
 set(SOURCES_LIB
     src/LimitsFlowJson.cpp
-    src/Order.cpp
     src/OrdersMatcher.cpp
-	src/TickerContext.cpp
+    src/OrdersPool.cpp
+    src/TickerContext.cpp
     src/TickerEngine.cpp
     src/Trade.cpp
 )
 set(HEADERS_LIB
     include/LimitsFlowJson.h
     include/Order.h
+    include/OrdersList.h
+    include/OrdersPool.h
     include/OrdersMatcher.h
+    include/OrdersMatcherArray.h
     include/SpscRingBuffer.h
-	  include/TickerContext.h
+    include/TickerContext.h
     include/TickerEngine.h
     include/Trade.h
 )
@@ -52,9 +55,11 @@ target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
 set(SOURCESTESTS
     tests/main.cpp
     tests/TestOrdersMatcher.cpp
+    tests/TestOrdersMatcherArray.cpp
     tests/TestSpscRingBuffer.cpp
-	tests/TestTickerContext.cpp
+    tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
+    tests/TestIntrusiveOrdersPool.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
@@ -72,4 +77,5 @@ set(SOURCEBENCHMARKS
     benchmarks/ThroughputBenchmark.cpp
 )
 add_executable(Benchmarks ${SOURCEBENCHMARKS})
+target_include_directories(Benchmarks PUBLIC include)
 target_link_libraries(Benchmarks PRIVATE ExchangeCoreLib)

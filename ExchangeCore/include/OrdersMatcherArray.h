@@ -1,0 +1,183 @@
+#include "OrdersPool.h"
+#include "Trade.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <memory>
+#include <utility>
+#include <limits>
+
+struct PriceLevel
+{
+    // oldest added order - first to execute
+    OrderListNode* head = nullptr;
+    // newest added order - quick add to the end of the queue
+    OrderListNode* tail = nullptr;
+};
+
+template <size_t MaxPriceLevels, size_t PoolSize = 1000000u>
+class OrdersMatcherArray
+{
+public:
+    // internal pool size for intrusive nodes
+    static constexpr size_t kPoolSize = PoolSize;
+
+        OrdersMatcherArray(TradeHandler onTrade)
+                : _onTrade(std::move(onTrade)), _minAskPrice(MaxPriceLevels), _maxBidPrice(std::numeric_limits<size_t>::max()),
+                    _pool(std::make_unique<OrdersPool<kPoolSize>>())
+        {
+        }
+
+    void submit(const Order& order)
+    {
+        // validate price range
+        if (order.price < 0 || static_cast<size_t>(order.price) >= MaxPriceLevels)
+            return;
+
+        const size_t priceIdx = static_cast<size_t>(order.price);
+        int64_t remaining = order.quantity;
+
+        // choose opposite book and best-price tracker depending on side
+        PriceLevel* oppositePriceLevel = (order.side == OrderSide::Buy) ? _asks : _bids;
+        PriceLevel* ownPriceLevel = (order.side == OrderSide::Buy) ? _bids : _asks;
+        size_t& bestPrice = (order.side == OrderSide::Buy) ? _minAskPrice : _maxBidPrice;
+        OrderSide oppositeSide = (order.side == OrderSide::Buy) ? OrderSide::Sell : OrderSide::Buy;
+
+        while (remaining > 0)
+        {
+            // no makers available
+            if ((bestPrice >= MaxPriceLevels) || (!oppositePriceLevel[bestPrice].head))
+            {
+                if (order.type == OrderType::Limit)
+                {
+                    Order remainingOrder = order;
+                    remainingOrder.quantity = remaining;
+                    appendToLevel(ownPriceLevel[priceIdx], remainingOrder);
+                }
+                return;
+            }
+
+            OrderListNode* maker = oppositePriceLevel[bestPrice].head;
+
+            // enforce limit price bounds: buy taker only matches asks <= price, sell taker only matches bids >= price
+            if (order.type == OrderType::Limit)
+            {
+                if (order.side == OrderSide::Buy && maker->data.price > order.price ||
+                    order.side == OrderSide::Sell && maker->data.price < order.price)
+                {
+                    Order remainingOrder = order;
+                    remainingOrder.quantity = remaining;
+                    appendToLevel(ownPriceLevel[priceIdx], remainingOrder);
+                    return;
+                }
+            }
+
+            if (remaining >= maker->data.quantity)
+            {
+                Trade t{ maker->data.id, order.id, maker->data.quantity, maker->data.price };
+                remaining -= maker->data.quantity;
+
+                popFront(oppositePriceLevel[bestPrice], bestPrice, oppositeSide);
+                _onTrade(t);
+            }
+            else
+            {
+                Trade t{ maker->data.id, order.id, remaining, maker->data.price };
+                maker->data.quantity -= remaining;
+                remaining = 0;
+                _onTrade(t);
+            }
+        }
+    }
+
+private:
+    // append a new node representing `order` to the given price level
+    void appendToLevel(PriceLevel& priceLevel, const Order& order)
+    {
+        OrderListNode* node = _pool->alloc();
+
+        if (!node) // pool exhausted. Worth adding some counter for this
+            return;
+
+        node->data = order;
+        node->next = nullptr;
+        node->prev = nullptr;
+
+        size_t priceIdx = static_cast<size_t>(order.price);
+
+        const bool wasEmpty = (priceLevel.head == nullptr);
+
+        if (!priceLevel.head)
+        {
+            priceLevel.head = priceLevel.tail = node;
+        }
+        else
+        {
+            node->prev = priceLevel.tail;
+            priceLevel.tail->next = node;
+            priceLevel.tail = node;
+        }
+
+        // update best price tracking
+        if (wasEmpty)
+        {
+            if (order.side == OrderSide::Buy)
+            {
+                if (_maxBidPrice == std::numeric_limits<size_t>::max() || priceIdx > _maxBidPrice)
+                    _maxBidPrice = priceIdx;  // this level becomes new best
+            }
+            else  // Sell
+            {
+                if (_minAskPrice == MaxPriceLevels || priceIdx < _minAskPrice)
+                    _minAskPrice = priceIdx;  // this level becomes new best
+            }
+        }
+    }
+
+    void popFront(PriceLevel& priceLevel, size_t priceIdx, OrderSide side)
+    {
+        auto node = priceLevel.head;
+        if (!node) return;
+
+        priceLevel.head = node->next;
+        if (priceLevel.head)
+            priceLevel.head->prev = nullptr;
+        else
+            priceLevel.tail = nullptr;
+
+        if (!priceLevel.head)
+        {
+            if (side == OrderSide::Sell && priceIdx == _minAskPrice)
+            {
+                // O(n) lookup of next price level
+                while (_minAskPrice < MaxPriceLevels && !_asks[_minAskPrice].head)
+                    ++_minAskPrice;
+            }
+            else if (side == OrderSide::Buy && priceIdx == _maxBidPrice)
+            {
+                if (priceIdx > 0)
+                {
+                    _maxBidPrice = priceIdx - 1;
+                    // O(n) lookup of next price level
+                    while (_maxBidPrice > 0 && !_bids[_maxBidPrice].head)
+                        --_maxBidPrice;
+                }
+                else
+                {
+                    _maxBidPrice = std::numeric_limits<size_t>::max();  // no more bids
+                }
+            }
+        }
+
+        _pool->free(node);
+    }
+
+    PriceLevel _bids[MaxPriceLevels];
+    PriceLevel _asks[MaxPriceLevels];
+    // best prices for O(1) matching
+    size_t _minAskPrice = MaxPriceLevels;  // no asks if >= MaxPriceLevels
+    size_t _maxBidPrice = static_cast<size_t>(-1);  // no bids initially
+    //pool of orders for intrusive linked lists - avoids dynamic memory reallocation
+    std::unique_ptr<OrdersPool<kPoolSize>> _pool;
+    TradeHandler _onTrade;
+};

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 enum class OrderSide {
 	Sell = 1,
@@ -15,8 +16,11 @@ enum class OrderType {
 struct Order
 {
 	std::uint64_t id = 0;
+	//should we make price and quantity unsigned?
 	int64_t price = 0;
 	int64_t quantity = 0;
 	OrderSide side = OrderSide::Buy;
 	OrderType type = OrderType::Limit;
 };
+
+
