@@ -66,10 +66,10 @@ void runMatcherPerformanceTest()
 
     uint64_t orderId = 0;
 
-    std::cout << "adding 100M limit orders..." << std::endl;
+    std::cout << "adding 20M limit orders..." << std::endl;
 
     // create limit orders around price 45k-55k to fill the order book
-    for (int i = 0; i < 100; ++i)
+    for (int i = 0; i < 20; ++i)
     {
         auto start_time = std::chrono::high_resolution_clock::now();
         for (int i = 0; i < 500000; ++i)
@@ -89,13 +89,12 @@ void runMatcherPerformanceTest()
         auto end_time = std::chrono::high_resolution_clock::now();
         std::cout << "Added 1M orders in " << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms." << "Total limit orders: " << orderId << std::endl;
     }
-    std::cout << "finished adding 100M limit orders" << std::endl;
+    std::cout << "finished adding 20M limit orders" << std::endl;
 
     std::cout << "executing trades..." << std::endl;
     // trade execution test - submit limit orders around price 43-57k to trigger trades and measure execution time
-    //const int ordersToSubmit = 1000000;
-    const int ordersToSubmit = 100000;
-    for (int i = 0; i < 20; ++i)
+    const int ordersToSubmit = 1000000;
+    for (int i = 0; i < 10; ++i)
     {
         tradesExecuted = 0;
         std::vector<uint64_t> orderLatencies;

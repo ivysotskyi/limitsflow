@@ -56,6 +56,7 @@ set(SOURCESTESTS
     tests/main.cpp
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
+    tests/TestPriceIndexTracker.cpp
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
