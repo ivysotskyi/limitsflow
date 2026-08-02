@@ -128,6 +128,7 @@ void runMatcherPerformanceTest()
         const uint64_t p999 = percentile(99.9);
         const uint64_t p9999 = percentile(99.99);
         const uint64_t p99999 = percentile(99.999);
+        const uint64_t p999999 = percentile(99.9999);
         const uint64_t average = std::accumulate(orderLatencies.begin(), orderLatencies.end(), uint64_t{0}) / orderLatencies.size();
 
         std::cout << "orders/trades: " << ordersToSubmit << "/" << tradesExecuted << " in "
@@ -136,9 +137,96 @@ void runMatcherPerformanceTest()
                   << "us p99=" << (p99 / 1000.0) << "us p99.9=" << (p999 / 1000.0)
                   << "us p99.99=" << (p9999 / 1000.0) << "us "
                   << "p99.999=" << (p99999 / 1000.0) << "us "
+                  << "p99.9999=" << (p999999 / 1000.0) << "us "
                   << "us avg=" << (average / 1000.0) << "us" << std::endl;
     }
     std::cout << "executing trades" << std::endl;
 
     std::cout << "runMatcherPerformanceTest finished" << std::endl;
+}
+
+void runSparsePriceLevelBenchmark()
+{
+    std::cout << "runSparsePriceLevelBenchmark start" << std::endl;
+
+    uint64_t tradesExecuted = 0;
+    auto onTrade = [&tradesExecuted](const Trade& t) {
+        ++tradesExecuted;
+    };
+
+    //OrdersMatcher matcher(onTrade);
+    OrdersMatcherArray<200000, 10000000> matcher(onTrade);
+    uint64_t orderId = 0;
+
+    constexpr int priceLevelsPerSide = 1000;
+    constexpr int priceGap = 50;
+    constexpr int64_t basePrice = 100;
+    constexpr int ordersPerLevel = 1000;
+    constexpr int testOrders = 500000;
+
+    const int64_t buyHighPrice = basePrice + priceLevelsPerSide * priceGap;
+    const int64_t sellHighPrice = buyHighPrice + 1;
+
+    std::cout << "adding sparse price levels with " << priceGap << " gaps" << std::endl;
+    for (int level = 0; level < priceLevelsPerSide; ++level)
+    {
+        const int64_t buyPrice = buyHighPrice - level * priceGap;
+        const int64_t sellPrice = sellHighPrice + level * priceGap;
+        const int64_t quantity = 1;
+
+        for (int i = 0; i < ordersPerLevel; ++i)
+        {
+            matcher.submit(Order{ ++orderId, buyPrice, quantity, OrderSide::Buy, OrderType::Limit });
+            matcher.submit(Order{ ++orderId, sellPrice, quantity, OrderSide::Sell, OrderType::Limit });
+        }
+    }
+
+    std::cout << "finished adding sparse levels" << std::endl;
+    std::cout << "executing sparse benchmark orders..." << std::endl;
+
+    std::vector<uint64_t> orderLatencies;
+    orderLatencies.reserve(testOrders);
+
+    auto start_time = std::chrono::high_resolution_clock::now();
+    for (int i = 0; i < testOrders; ++i)
+    {
+        const bool submitBuy = (std::rand() % 2 == 0);
+        const int64_t quantity = 10;
+
+        const auto order_start = std::chrono::high_resolution_clock::now();
+        matcher.submit(Order{ ++orderId, 0, quantity,
+            submitBuy ? OrderSide::Buy : OrderSide::Sell,
+            OrderType::Market });
+        const auto order_end = std::chrono::high_resolution_clock::now();
+
+        orderLatencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(order_end - order_start).count());
+    }
+    auto end_time = std::chrono::high_resolution_clock::now();
+
+    std::sort(orderLatencies.begin(), orderLatencies.end());
+    auto percentile = [&](double p) {
+        const auto index = static_cast<size_t>(std::ceil((p / 100.0) * orderLatencies.size()));
+        return orderLatencies[index - 1];
+    };
+
+    const uint64_t p50 = percentile(50.0);
+    const uint64_t p90 = percentile(90.0);
+    const uint64_t p99 = percentile(99.0);
+    const uint64_t p999 = percentile(99.9);
+    const uint64_t p9999 = percentile(99.99);
+    const uint64_t p99999 = percentile(99.999);
+    const uint64_t p999999 = percentile(99.9999);
+    const uint64_t average = std::accumulate(orderLatencies.begin(), orderLatencies.end(), uint64_t{0}) / orderLatencies.size();
+
+    std::cout << "sparse benchmark orders/trades: " << testOrders << "/" << tradesExecuted << " in "
+              << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. "
+              << "latency p50=" << (p50 / 1000.0) << "us p90=" << (p90 / 1000.0)
+              << "us p99=" << (p99 / 1000.0) << "us avg=" << (average / 1000.0) << "us" 
+              << " p99.9=" << (p999 / 1000.0) << "us "
+              << "p99.99=" << (p9999 / 1000.0) << "us "
+              << "p99.999=" << (p99999 / 1000.0) << "us "
+              << "p99.9999=" << (p999999 / 1000.0) << "us"
+              << std::endl;
+
+    std::cout << "runSparsePriceLevelBenchmark finished" << std::endl;
 }
