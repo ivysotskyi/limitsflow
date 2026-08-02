@@ -4,6 +4,10 @@
 #include <cstdint>
 #include <bit>
 
+// Stores information about each price level.
+// Information here should be synchronized with information in Order Book.
+// Check if price level is busy, set/unset price level : O(1)
+// Lookup the best price : O(N) in worst case but usually O(1) in practice in case of well filled order book and no huge gaps in price.
 class PriceIndexTracker
 {
     public:
@@ -63,12 +67,7 @@ class PriceIndexTracker
                 }
             }
 
-            /*uint32_t l1BitIndex = (wordIndex + 1) & 0x3f;
-            uint32_t l1WordIndex = (wordIndex + 1) >> 6;
-            for (uint32_t l1Word = l1WordIndex; l1Word < L1_WORDS; ++l1Word)
-            {
-
-            }*/
+            /* TODO implement L1 level lookup here in case of need of performance optimization for bigger gaps in price levels */
 
             return std::numeric_limits<uint32_t>::max();
         }
@@ -112,6 +111,15 @@ class PriceIndexTracker
         //every bit represents a word in L0_WORDS (if some price level exists in L0_WORDS, then corresponding bit in L1_WORDS is set)
         static constexpr size_t L1_WORDS = L0_WORDS / 64;
 
+        // hierarchical bitmap of price levels.
+        // _l0[L0_WORDS] is a bitmap of price levels. It can be imagined as a very long array of bits,
+        // where each bit represents a price level. _l0[0] represents price levels 0-63, _l0[1] represents price levels 64-127, and so on.
+        // We can quickly check if any price level of 64-127 present by chekcing (_l0[1] != 0)
+        // Example: When it is needed to set price level of 5780, it means that 5780th bit should be set (5780 / 64 = 90th word, 5780 % 64 = 44th bit in that word)
         uint64_t _l0[L0_WORDS] = {};
+
+        // Upper level of bitmap to make searching for next/prev price level faster.
+        // example: _l1[0] represents if any price level exists in _l0[0] to _l0[63].
+        // If any bit is set in _l0[0] to _l0[63], then _l1[0] will be set.
         uint64_t _l1[L1_WORDS] = {};
 };
