@@ -27,7 +27,7 @@ namespace TestOrdersMatcherArray
 
     using OrdersMatcherImplementations = ::testing::Types<
         OrdersMatcher,
-        OrdersMatcherArray<10>
+        OrdersMatcherArray<100000>
     >;
 
     TEST_F(SmallPoolOrdersMatcherArrayFixture, PoolExhaustionDoesNotCrashAndDropsOrders)
@@ -64,20 +64,20 @@ namespace TestOrdersMatcherArray
 
     TYPED_TEST(OrdersMatcherArrayTestsFixture, MarketSellMatchesBestBidFirst)
     {
-        this->matcher.submit(Order{ 1, 4, 5, OrderSide::Buy, OrderType::Limit });
-        this->matcher.submit(Order{ 2, 5, 8, OrderSide::Buy, OrderType::Limit });
+        this->matcher.submit(Order{ 1, 4000, 5, OrderSide::Buy, OrderType::Limit });
+        this->matcher.submit(Order{ 2, 5000, 8, OrderSide::Buy, OrderType::Limit });
         this->matcher.submit(Order{ 3, 0, 10, OrderSide::Sell, OrderType::Market });
 
         ASSERT_EQ(this->trades.size(), 2u);
         EXPECT_EQ(this->trades[0].makerId, 2u);
         EXPECT_EQ(this->trades[0].takerId, 3u);
         EXPECT_EQ(this->trades[0].traded, 8);
-        EXPECT_EQ(this->trades[0].price, 5);
+        EXPECT_EQ(this->trades[0].price, 5000);
 
         EXPECT_EQ(this->trades[1].makerId, 1u);
         EXPECT_EQ(this->trades[1].takerId, 3u);
         EXPECT_EQ(this->trades[1].traded, 2);
-        EXPECT_EQ(this->trades[1].price, 4);
+        EXPECT_EQ(this->trades[1].price, 4000);
     }
 
     TYPED_TEST(OrdersMatcherArrayTestsFixture, SamePriceQueueMaintainsFifo)
