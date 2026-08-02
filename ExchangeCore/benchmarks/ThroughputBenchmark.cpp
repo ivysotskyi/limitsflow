@@ -118,7 +118,7 @@ void runMatcherPerformanceTest()
 
         std::sort(orderLatencies.begin(), orderLatencies.end());
         auto percentile = [&](double p) {
-            const auto index = static_cast<size_t>(std::ceil((p / 100.0) * orderLatencies.size()));
+            const uint32_t index = static_cast<uint32_t>(std::ceil((p / 100.0) * orderLatencies.size()));
             return orderLatencies[index - 1];
         };
 
@@ -205,7 +205,7 @@ void runSparsePriceLevelBenchmark()
 
     std::sort(orderLatencies.begin(), orderLatencies.end());
     auto percentile = [&](double p) {
-        const auto index = static_cast<size_t>(std::ceil((p / 100.0) * orderLatencies.size()));
+        const uint32_t index = static_cast<uint32_t>(std::ceil((p / 100.0) * orderLatencies.size()));
         return orderLatencies[index - 1];
     };
 
