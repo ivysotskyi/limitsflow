@@ -4,7 +4,7 @@
 
 struct OrderListNode
 {
-    Order data;
+    Order order;
     OrderListNode* next = nullptr;
     OrderListNode* prev = nullptr;
 };

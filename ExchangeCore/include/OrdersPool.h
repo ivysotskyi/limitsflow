@@ -47,6 +47,9 @@ inline OrderListNode* OrdersPool<MaxOrders>::alloc()
 
     OrderListNode* order = _freeListHead;
     _freeListHead = _freeListHead->next;
+    // Clear linkage fields before returning to avoid leaking stale pointers
+    order->next = nullptr;
+    order->prev = nullptr;
     return order;
 }
 
