@@ -125,6 +125,8 @@ namespace TestPriceIndexTracker
         ASSERT_EQ(priceIndexTracker.findNextPriceLevel(4096), 4096);
         ASSERT_EQ(priceIndexTracker.findNextPriceLevel(4097), 262143);
         ASSERT_EQ(priceIndexTracker.findNextPriceLevel(262143), 262143);
+        ASSERT_EQ(priceIndexTracker.findNextPriceLevel(262144), std::numeric_limits<uint32_t>::max());
+        ASSERT_EQ(priceIndexTracker.findNextPriceLevel(262145), std::numeric_limits<uint32_t>::max());
 
         ASSERT_EQ(priceIndexTracker.findPrevPriceLevel(262143), 262143);
         ASSERT_EQ(priceIndexTracker.findPrevPriceLevel(62), std::numeric_limits<uint32_t>::max());
