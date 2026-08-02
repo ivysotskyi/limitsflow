@@ -44,7 +44,12 @@ class PriceIndexTracker
         //returns next set price level - bigger or equal than priceIdx
         inline uint32_t findNextPriceLevel(uint32_t priceIdx) const
         {
-            //fist need to check the current word
+            // reject out of tracker range before indexing
+            const uint32_t maxPriceIdx = static_cast<uint32_t>(L0_WORDS * 64);
+            if (priceIdx >= maxPriceIdx)
+                return std::numeric_limits<uint32_t>::max();
+
+            // first need to check the current word
             uint32_t bitIndex = priceIdx & 0x3f;
             uint32_t wordIndex = priceIdx >> 6;
 

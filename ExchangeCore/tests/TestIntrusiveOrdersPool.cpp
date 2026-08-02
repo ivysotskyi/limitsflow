@@ -69,7 +69,7 @@ TEST(OrdersPoolTests, AllocatedNodesAreDistinctAndStable)
     ASSERT_NE(p0, p2);
 
     // modify a field and free; after reuse the pointer should be same address
-    p1->data.id = 42;
+    p1->order.id = 42;
     pool.free(p1);
 
     auto p1b = pool.alloc();
