@@ -1,13 +1,58 @@
 #include "ThroughputBenchmark.h"
 #include "TickerEngine.h"
+#include "OrdersMatcher.h"
 #include "OrdersMatcherArray.h"
 
 #include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <numeric>
+#include <random>
 #include <vector>
+#include <string>
 #include <chrono>
+
+// Helper: compute and print latency percentiles (nanoseconds -> us)
+static void reportLatencies(const std::string& tag, const std::vector<uint64_t>& orderLatencies, uint64_t tradesExecuted)
+{
+    if (orderLatencies.empty()) {
+        std::cout << tag << ": no samples" << std::endl;
+        return;
+    }
+
+    std::vector<uint64_t> lat = orderLatencies;
+    std::sort(lat.begin(), lat.end());
+    auto percentile = [&](double p) {
+        uint32_t index = static_cast<uint32_t>(std::ceil((p / 100.0) * lat.size()));
+        if (index == 0) index = 1;
+        if (index > lat.size()) index = lat.size();
+        return lat[index - 1];
+    };
+
+    const uint64_t p50 = percentile(50.0);
+    const uint64_t p75 = percentile(75.0);
+    const uint64_t p90 = percentile(90.0);
+    const uint64_t p95 = percentile(95.0);
+    const uint64_t p99 = percentile(99.0);
+    const uint64_t p999 = percentile(99.9);
+    const uint64_t p9999 = percentile(99.99);
+    const uint64_t p99999 = percentile(99.999);
+    const uint64_t p999999 = percentile(99.9999);
+    const uint64_t average = std::accumulate(lat.begin(), lat.end(), uint64_t{0}) / lat.size();
+
+    std::cout << tag << " orders/trades: " << lat.size() << "/" << tradesExecuted << " "
+              << "p50=" << (p50 / 1000.0) << "us "
+              << "p75=" << (p75 / 1000.0) << "us "
+              << "p90=" << (p90 / 1000.0) << "us "
+              << "p95=" << (p95 / 1000.0) << "us "
+              << "p99=" << (p99 / 1000.0) << "us "
+              << "p99.9=" << (p999 / 1000.0) << "us "
+              << "p99.99=" << (p9999 / 1000.0) << "us "
+              << "p99.999=" << (p99999 / 1000.0) << "us "
+              << "p99.9999=" << (p999999 / 1000.0) << "us "
+              << "avg=" << (average / 1000.0) << "us"
+              << std::endl;
+}
 
 void runThroughputTests()
 {
@@ -62,7 +107,7 @@ void runMatcherPerformanceTest()
         };
 
     //OrdersMatcher matcher(onTrade);
-    OrdersMatcherArray<100000, 150000000> matcher(onTrade);
+    OrdersMatcherArray<100000, 50000000> matcher(onTrade);
 
     uint64_t orderId = 0;
 
@@ -115,30 +160,9 @@ void runMatcherPerformanceTest()
             orderLatencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(order_end - order_start).count());
         }
         auto end_time = std::chrono::high_resolution_clock::now();
-
-        std::sort(orderLatencies.begin(), orderLatencies.end());
-        auto percentile = [&](double p) {
-            const uint32_t index = static_cast<uint32_t>(std::ceil((p / 100.0) * orderLatencies.size()));
-            return orderLatencies[index - 1];
-        };
-
-        const uint64_t p50 = percentile(50.0);
-        const uint64_t p90 = percentile(90.0);
-        const uint64_t p99 = percentile(99.0);
-        const uint64_t p999 = percentile(99.9);
-        const uint64_t p9999 = percentile(99.99);
-        const uint64_t p99999 = percentile(99.999);
-        const uint64_t p999999 = percentile(99.9999);
-        const uint64_t average = std::accumulate(orderLatencies.begin(), orderLatencies.end(), uint64_t{0}) / orderLatencies.size();
-
         std::cout << "orders/trades: " << ordersToSubmit << "/" << tradesExecuted << " in "
-                  << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. "
-                  << "latency p50=" << (p50 / 1000.0) << "us p90=" << (p90 / 1000.0)
-                  << "us p99=" << (p99 / 1000.0) << "us p99.9=" << (p999 / 1000.0)
-                  << "us p99.99=" << (p9999 / 1000.0) << "us "
-                  << "p99.999=" << (p99999 / 1000.0) << "us "
-                  << "p99.9999=" << (p999999 / 1000.0) << "us "
-                  << "us avg=" << (average / 1000.0) << "us" << std::endl;
+                  << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. ";
+        reportLatencies("Limit batch", orderLatencies, tradesExecuted);
     }
     std::cout << "executing trades" << std::endl;
 
@@ -202,31 +226,82 @@ void runSparsePriceLevelBenchmark()
         orderLatencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(order_end - order_start).count());
     }
     auto end_time = std::chrono::high_resolution_clock::now();
-
-    std::sort(orderLatencies.begin(), orderLatencies.end());
-    auto percentile = [&](double p) {
-        const uint32_t index = static_cast<uint32_t>(std::ceil((p / 100.0) * orderLatencies.size()));
-        return orderLatencies[index - 1];
-    };
-
-    const uint64_t p50 = percentile(50.0);
-    const uint64_t p90 = percentile(90.0);
-    const uint64_t p99 = percentile(99.0);
-    const uint64_t p999 = percentile(99.9);
-    const uint64_t p9999 = percentile(99.99);
-    const uint64_t p99999 = percentile(99.999);
-    const uint64_t p999999 = percentile(99.9999);
-    const uint64_t average = std::accumulate(orderLatencies.begin(), orderLatencies.end(), uint64_t{0}) / orderLatencies.size();
-
     std::cout << "sparse benchmark orders/trades: " << testOrders << "/" << tradesExecuted << " in "
-              << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. "
-              << "latency p50=" << (p50 / 1000.0) << "us p90=" << (p90 / 1000.0)
-              << "us p99=" << (p99 / 1000.0) << "us avg=" << (average / 1000.0) << "us" 
-              << " p99.9=" << (p999 / 1000.0) << "us "
-              << "p99.99=" << (p9999 / 1000.0) << "us "
-              << "p99.999=" << (p99999 / 1000.0) << "us "
-              << "p99.9999=" << (p999999 / 1000.0) << "us"
-              << std::endl;
+              << std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count() << " ms. ";
+    reportLatencies("Sparse benchmark", orderLatencies, tradesExecuted);
 
     std::cout << "runSparsePriceLevelBenchmark finished" << std::endl;
+}
+
+template <typename Matcher>
+void runMarketMakerDumpBenchmarkScenario(const std::string& matcherName)
+{
+    std::cout << "runMarketMakerDumpBenchmarkScenario(" << matcherName << ") start" << std::endl;
+
+    uint64_t tradesExecuted = 0;
+    auto onTrade = [&tradesExecuted](const Trade& t) {
+        ++tradesExecuted;
+    };
+
+    Matcher matcher(onTrade);
+    uint64_t orderId = 0;
+
+    constexpr uint32_t initialLevels = 40000;
+    constexpr int64_t basePrice = 100000;
+    constexpr uint32_t ordersPerLevel = 64;
+    constexpr uint32_t orderQuantity = 100;
+    constexpr uint32_t supportBase = 98000; // kept for historical compatibility
+    constexpr uint32_t supportLevels = 32;
+    constexpr uint32_t supportWallOrders = 50;
+    constexpr uint32_t supportWallQuantity = 200;
+    constexpr uint32_t dumpIterations = 80000;
+
+    std::mt19937_64 rng(123456789);
+    std::uniform_int_distribution<int64_t> bidPriceDist(0, basePrice - 1);
+
+    std::cout << "building deep contiguous book around " << basePrice << std::endl;
+    for (uint32_t level = 0; level < initialLevels; ++level)
+    {
+        const int64_t buyPrice = basePrice - level;
+        for (uint32_t i = 0; i < ordersPerLevel; ++i)
+        {
+            matcher.submit(Order{ ++orderId, buyPrice, orderQuantity, OrderSide::Buy, OrderType::Limit });
+        }
+    }
+
+    std::cout << "creating a layered support wall starting at " << supportBase << std::endl;
+    for (uint32_t level = 0; level < supportLevels; ++level)
+    {
+        const int64_t wallPrice = supportBase - level;
+        for (uint32_t i = 0; i < supportWallOrders; ++i)
+        {
+            matcher.submit(Order{ ++orderId, wallPrice, supportWallQuantity, OrderSide::Buy, OrderType::Limit });
+        }
+    }
+
+    std::vector<uint64_t> orderLatencies;
+
+    auto recordOrder = [&](const Order& order) {
+        const auto start = std::chrono::high_resolution_clock::now();
+        matcher.submit(order);
+        const auto end = std::chrono::high_resolution_clock::now();
+        orderLatencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count());
+    };
+
+    std::cout << "running market dump with random buy limit orders" << std::endl;
+    for (uint32_t i = 0; i < dumpIterations; ++i)
+    {
+        recordOrder(Order{ ++orderId, bidPriceDist(rng), orderQuantity, OrderSide::Buy, OrderType::Limit });
+        recordOrder(Order{ ++orderId, 0, orderQuantity, OrderSide::Sell, OrderType::Market });
+    }
+
+    reportLatencies(matcherName, orderLatencies, tradesExecuted);
+}
+
+void runMarketMakerDumpBenchmark()
+{
+    std::cout << "runMarketMakerDumpBenchmark start" << std::endl;
+    runMarketMakerDumpBenchmarkScenario<OrdersMatcher>("OrdersMatcher(std::map)");
+    runMarketMakerDumpBenchmarkScenario<OrdersMatcherArray<200000, 10000000>>("OrdersMatcherArray<200000,10M>");
+    std::cout << "runMarketMakerDumpBenchmark finished" << std::endl;
 }
