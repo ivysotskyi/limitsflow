@@ -42,16 +42,16 @@ static void reportLatencies(const std::string& tag, const std::vector<uint64_t>&
     const uint64_t average = std::accumulate(lat.begin(), lat.end(), uint64_t{0}) / lat.size();
 
     std::cout << tag << " orders/trades: " << lat.size() << "/" << tradesExecuted << " "
-              << "p50=" << (p50 / 1000.0) << "us "
-              << "p75=" << (p75 / 1000.0) << "us "
-              << "p90=" << (p90 / 1000.0) << "us "
-              << "p95=" << (p95 / 1000.0) << "us "
-              << "p99=" << (p99 / 1000.0) << "us "
-              << "p99.9=" << (p999 / 1000.0) << "us "
-              << "p99.99=" << (p9999 / 1000.0) << "us "
-              << "p99.999=" << (p99999 / 1000.0) << "us "
-              << "p99.9999=" << (p999999 / 1000.0) << "us "
-              << "avg=" << (average / 1000.0) << "us"
+              << "p50=" << (p50 / 1000.0) << "us " << std::endl
+              << "p75=" << (p75 / 1000.0) << "us " << std::endl
+              << "p90=" << (p90 / 1000.0) << "us " << std::endl
+              << "p95=" << (p95 / 1000.0) << "us " << std::endl
+              << "p99=" << (p99 / 1000.0) << "us " << std::endl
+              << "p99.9=" << (p999 / 1000.0) << "us " << std::endl
+              << "p99.99=" << (p9999 / 1000.0) << "us " << std::endl
+              << "p99.999=" << (p99999 / 1000.0) << "us " << std::endl
+              << "p99.9999=" << (p999999 / 1000.0) << "us " << std::endl
+              << "avg=" << (average / 1000.0) << "us" << std::endl
               << std::endl;
 }
 
