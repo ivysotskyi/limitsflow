@@ -23,11 +23,11 @@ namespace TestOrdersMatcherArray
         TOrdersMatcher matcher;
     };
 
-    using SmallPoolOrdersMatcherArrayFixture = OrdersMatcherArrayTestsFixture<OrdersMatcherArray<10, 4>>;
+    using SmallPoolOrdersMatcherArrayFixture = OrdersMatcherArrayTestsFixture<OrdersMatcherArrayTemplate<10, 4>>;
 
     using OrdersMatcherImplementations = ::testing::Types<
         OrdersMatcher,
-        OrdersMatcherArray<100000>
+        OrdersMatcherArrayTemplate<100000>
     >;
 
     TEST_F(SmallPoolOrdersMatcherArrayFixture, PoolExhaustionDoesNotCrashAndDropsOrders)
