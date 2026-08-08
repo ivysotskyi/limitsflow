@@ -188,8 +188,8 @@ private:
         _pool->free(node);
     }
 
-    PriceLevel _bids[MaxPriceLevels];
-    PriceLevel _asks[MaxPriceLevels];
+    std::unique_ptr<PriceLevel[]> _bids = std::make_unique<PriceLevel[]>(MaxPriceLevels);
+    std::unique_ptr<PriceLevel[]> _asks = std::make_unique<PriceLevel[]>(MaxPriceLevels);
     
     PriceIndexTracker _bidPriceIndexTracker;
     PriceIndexTracker _askPriceIndexTracker;
