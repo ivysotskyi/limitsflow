@@ -111,10 +111,10 @@ class PriceIndexTracker
         
     private:
         //every bit represents price level. We could encode 64 bits/word * 4096 words = 262144 price levels
-        static constexpr size_t L0_WORDS = 4096;
+        static constexpr uint32_t L0_WORDS = 4096;
 
         //every bit represents a word in L0_WORDS (if some price level exists in L0_WORDS, then corresponding bit in L1_WORDS is set)
-        static constexpr size_t L1_WORDS = L0_WORDS / 64;
+        static constexpr uint32_t L1_WORDS = L0_WORDS / 64;
 
         // hierarchical bitmap of price levels.
         // _l0[L0_WORDS] is a bitmap of price levels. It can be imagined as a very long array of bits,

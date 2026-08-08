@@ -39,17 +39,17 @@ namespace TestSpscRingBuffer
 
     TEST(SpscRingBufferTest, ProducerConsumerDifferentThreads)
     {
-        constexpr size_t n = 1000000;
-        SpscRingBuffer<size_t, 1024> buffer;
+        constexpr uint32_t n = 1000000;
+        SpscRingBuffer<uint32_t, 1024> buffer;
 
         std::atomic<bool> producerDone {false};
-        std::vector<size_t> consumed;
+        std::vector<uint32_t> consumed;
         consumed.reserve(n);
 
         //push elements from one thread
         std::thread producer([&]()
         {
-            for (size_t i = 0; i < n; ++i)
+            for (uint32_t i = 0; i < n; ++i)
             {
                 while (!buffer.push(i))
                 {
@@ -63,7 +63,7 @@ namespace TestSpscRingBuffer
         //read elements from other thread concurrently
         std::thread consumer([&]()
         {
-            size_t value = 0;
+            uint32_t value = 0;
             while (true)
             {
                 if (buffer.pop(value))
@@ -85,7 +85,7 @@ namespace TestSpscRingBuffer
 
         //verify size, order, and values of the elements
         ASSERT_EQ(consumed.size(), n);
-        for (size_t i = 0; i < n; ++i)
+        for (uint32_t i = 0; i < n; ++i)
         {
             EXPECT_EQ(consumed[i], i);
         }

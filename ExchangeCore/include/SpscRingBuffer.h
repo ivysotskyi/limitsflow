@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-template <typename T, size_t Capacity>
+template <typename T, uint32_t Capacity>
 class SpscRingBuffer
 {
 public:
@@ -32,13 +32,13 @@ public:
     }
 
 private:
-    size_t increment(size_t index) const noexcept
+    uint32_t increment(uint32_t index) const noexcept
     {
         return (index + 1) % Capacity;
     }
 
-    alignas(64) std::atomic<size_t> _head;
-    alignas(64) std::atomic<size_t> _tail;
+    alignas(64) std::atomic<uint32_t> _head;
+    alignas(64) std::atomic<uint32_t> _tail;
 
     T _buffer[Capacity];
 
