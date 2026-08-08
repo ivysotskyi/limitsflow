@@ -6,7 +6,7 @@ using namespace std;
 
 TEST(OrdersPoolTests, AllocFreeReuseBehavior)
 {
-    OrdersPool<4> pool;
+    OrdersPool pool(4);
 
     OrderListNode* a = pool.alloc();
     OrderListNode* b = pool.alloc();
@@ -58,7 +58,7 @@ TEST(OrdersPoolTests, AllocFreeReuseBehavior)
 
 TEST(OrdersPoolTests, AllocatedNodesAreDistinctAndStable)
 {
-    OrdersPool<3> pool;
+    OrdersPool pool(3);
 
     auto p0 = pool.alloc();
     auto p1 = pool.alloc();
@@ -79,7 +79,7 @@ TEST(OrdersPoolTests, AllocatedNodesAreDistinctAndStable)
 
 TEST(OrdersPoolTests, LifoFreeOrder)
 {
-    OrdersPool<4> pool;
+    OrdersPool pool(4);
     auto a = pool.alloc();
     auto b = pool.alloc();
     auto c = pool.alloc();
@@ -104,7 +104,7 @@ TEST(OrdersPoolTests, LifoFreeOrder)
 
 TEST(OrdersPoolTests, EdgeSizeOne)
 {
-    OrdersPool<1> pool;
+    OrdersPool pool(1);
     auto p = pool.alloc();
     ASSERT_NE(p, nullptr);
     EXPECT_EQ(pool.alloc(), nullptr);
@@ -115,7 +115,7 @@ TEST(OrdersPoolTests, EdgeSizeOne)
 
 TEST(OrdersPoolTests, StressAllocFree)
 {
-    OrdersPool<64> pool;
+    OrdersPool pool(64);
     for (int iter = 0; iter < 1000; ++iter)
     {
         std::vector<OrderListNode*> v;

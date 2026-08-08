@@ -1,12 +1,12 @@
 #include "OrdersPool.h"
-#include "Trade.h"
 #include "PriceIndexTracker.h"
+#include "Trade.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <utility>
-#include <limits>
 
 struct PriceLevel
 {
@@ -16,39 +16,39 @@ struct PriceLevel
     OrderListNode* tail = nullptr;
 };
 
-template <uint32_t MaxPriceLevels, uint32_t PoolSize = 1000000u>
 class OrdersMatcherArray
 {
 public:
-    // internal pool size for intrusive nodes
-    static constexpr uint32_t kPoolSize = PoolSize;
 
-        OrdersMatcherArray(TradeHandler onTrade)
-                : _onTrade(std::move(onTrade))
-                , _minAskPrice(MaxPriceLevels)
-                , _maxBidPrice(std::numeric_limits<uint32_t>::max())
-                , _pool(std::make_unique<OrdersPool<kPoolSize>>())
-        {
-        }
+    OrdersMatcherArray(TradeHandler onTrade, uint32_t maxPriceLevels, uint32_t poolSize = 1000000u)
+        : _onTrade(std::move(onTrade))
+        , _maxPriceLevels(maxPriceLevels)
+        , _bids(std::make_unique<PriceLevel[]>(maxPriceLevels))
+        , _asks(std::make_unique<PriceLevel[]>(maxPriceLevels))
+        , _minAskPrice(maxPriceLevels)
+        , _maxBidPrice(std::numeric_limits<uint32_t>::max())
+        , _pool(std::make_unique<OrdersPool>(poolSize))
+    {
+    }
 
     void submit(const Order& order)
     {
         // validate price range
-        if (order.price < 0 || std::cmp_greater_equal(order.price, MaxPriceLevels))
+        if (order.price < 0 || std::cmp_greater_equal(order.price, _maxPriceLevels))
             return;
 
         int64_t remaining = order.quantity;
 
         // choose opposite book and best-price tracker depending on side
-        PriceLevel* oppositePriceLevel = (order.side == OrderSide::Buy) ? _asks : _bids;
-        PriceLevel* ownPriceLevel = (order.side == OrderSide::Buy) ? _bids : _asks;
+        PriceLevel* oppositePriceLevel = (order.side == OrderSide::Buy) ? _asks.get() : _bids.get();
+        PriceLevel* ownPriceLevel = (order.side == OrderSide::Buy) ? _bids.get() : _asks.get();
         uint32_t& bestPrice = (order.side == OrderSide::Buy) ? _minAskPrice : _maxBidPrice;
         OrderSide oppositeSide = (order.side == OrderSide::Buy) ? OrderSide::Sell : OrderSide::Buy;
 
         while (remaining > 0)
         {
             // no makers available
-            if ((bestPrice >= MaxPriceLevels) || (!oppositePriceLevel[bestPrice].head))
+            if ((bestPrice >= _maxPriceLevels) || (!oppositePriceLevel[bestPrice].head))
             {
                 if (order.type == OrderType::Limit)
                 {
@@ -121,7 +121,7 @@ private:
             else
             {
                 _askPriceIndexTracker.setPriceLevel(order.price);
-                if (order.price < _minAskPrice || _minAskPrice == MaxPriceLevels)
+                if (order.price < _minAskPrice || _minAskPrice == _maxPriceLevels)
                     _minAskPrice = order.price;
             }
         }
@@ -151,7 +151,7 @@ private:
         {
             _minAskPrice = _askPriceIndexTracker.findNextPriceLevel(priceIdx + 1);
             if (_minAskPrice == std::numeric_limits<uint32_t>::max())
-                _minAskPrice = MaxPriceLevels;
+                _minAskPrice = _maxPriceLevels;
         }
     }
 
@@ -188,16 +188,29 @@ private:
         _pool->free(node);
     }
 
-    PriceLevel _bids[MaxPriceLevels];
-    PriceLevel _asks[MaxPriceLevels];
-    
+    const uint32_t _maxPriceLevels;  // maximum price levels for the order book
+    std::unique_ptr<PriceLevel[]> _bids;
+    std::unique_ptr<PriceLevel[]> _asks;
+
     PriceIndexTracker _bidPriceIndexTracker;
     PriceIndexTracker _askPriceIndexTracker;
 
     // best prices for O(1) matching
-    uint32_t _minAskPrice = MaxPriceLevels;  // no asks if >= MaxPriceLevels
+    uint32_t _minAskPrice;  // no asks if >= MaxPriceLevels
     uint32_t _maxBidPrice = std::numeric_limits<uint32_t>::max();  // no bids initially
     //pool of orders for intrusive linked lists - avoids dynamic memory reallocation
-    std::unique_ptr<OrdersPool<kPoolSize>> _pool;
+    std::unique_ptr<OrdersPool> _pool;
     TradeHandler _onTrade;
+};
+
+// helper class to pass parameters when we need to instantiate the class with specific template arguments.
+// userful for testing different configurations of OrdersMatcherArray
+template <uint32_t MaxPriceLevels, uint32_t PoolSize = 1000000u>
+class OrdersMatcherArrayTemplate : public OrdersMatcherArray
+{
+public:
+    OrdersMatcherArrayTemplate(TradeHandler onTrade)
+        : OrdersMatcherArray(std::move(onTrade), MaxPriceLevels, PoolSize)
+    {
+    }
 };

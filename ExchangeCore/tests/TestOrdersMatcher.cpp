@@ -34,7 +34,7 @@ namespace TestOrdersMatcher
 
     using OrdersMatcherImplementations = ::testing::Types<
         OrdersMatcher,
-        OrdersMatcherArray<100000>
+        OrdersMatcherArrayTemplate<100000>
     >;
 
     TYPED_TEST_SUITE(OrdersMatcherTestsFixture, OrdersMatcherImplementations);

@@ -3,4 +3,4 @@
 void runThroughputTests();
 void runMatcherPerformanceTest();
 void runSparsePriceLevelBenchmark();
-void runSparsePriceLevelBenchmark();
+void runMarketMakerDumpBenchmark();

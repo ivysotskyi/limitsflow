@@ -5,5 +5,6 @@ int main()
     runThroughputTests();
     runMatcherPerformanceTest();
     runSparsePriceLevelBenchmark();
+    runMarketMakerDumpBenchmark();
     return 0;
 }
