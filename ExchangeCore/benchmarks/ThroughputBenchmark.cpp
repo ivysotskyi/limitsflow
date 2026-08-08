@@ -1,16 +1,17 @@
 #include "ThroughputBenchmark.h"
-#include "TickerEngine.h"
+
 #include "OrdersMatcher.h"
 #include "OrdersMatcherArray.h"
+#include "TickerEngine.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <numeric>
 #include <random>
-#include <vector>
 #include <string>
-#include <chrono>
+#include <vector>
 
 // Helper: compute and print latency percentiles (nanoseconds -> us)
 static void reportLatencies(const std::string& tag, const std::vector<uint64_t>& orderLatencies, uint64_t tradesExecuted)
