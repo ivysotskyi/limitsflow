@@ -41,7 +41,7 @@ static void reportLatencies(const std::string& tag, const std::vector<uint64_t>&
     const uint64_t p999999 = percentile(99.9999);
     const uint64_t average = std::accumulate(lat.begin(), lat.end(), uint64_t{0}) / lat.size();
 
-    std::cout << tag << " orders/trades: " << lat.size() << "/" << tradesExecuted << " "
+    std::cout << tag << " orders/trades: " << lat.size() << "/" << tradesExecuted << std::endl
               << "p50=" << (p50 / 1000.0) << "us " << std::endl
               << "p75=" << (p75 / 1000.0) << "us " << std::endl
               << "p90=" << (p90 / 1000.0) << "us " << std::endl
@@ -108,7 +108,7 @@ void runMatcherPerformanceTest()
         };
 
     //OrdersMatcher matcher(onTrade);
-    OrdersMatcherArray<100000, 50000000> matcher(onTrade);
+    OrdersMatcherArray matcher(onTrade, 100000, 50000000);
 
     uint64_t orderId = 0;
 
@@ -180,7 +180,7 @@ void runSparsePriceLevelBenchmark()
     };
 
     //OrdersMatcher matcher(onTrade);
-    OrdersMatcherArray<200000, 10000000> matcher(onTrade);
+    OrdersMatcherArray matcher(onTrade, 200000, 10000000);
     uint64_t orderId = 0;
 
     constexpr int priceLevelsPerSide = 1000;
@@ -292,6 +292,7 @@ void runMarketMakerDumpBenchmarkScenario(const std::string& matcherName)
     std::cout << "running market dump with random buy limit orders" << std::endl;
     for (uint32_t i = 0; i < dumpIterations; ++i)
     {
+        // random buy limit orders needed to rebalance the tree-like structure in benchmark and see how array is better than map
         recordOrder(Order{ ++orderId, bidPriceDist(rng), orderQuantity, OrderSide::Buy, OrderType::Limit });
         recordOrder(Order{ ++orderId, 0, orderQuantity, OrderSide::Sell, OrderType::Market });
     }
@@ -303,6 +304,6 @@ void runMarketMakerDumpBenchmark()
 {
     std::cout << "runMarketMakerDumpBenchmark start" << std::endl;
     runMarketMakerDumpBenchmarkScenario<OrdersMatcher>("OrdersMatcher(std::map)");
-    runMarketMakerDumpBenchmarkScenario<OrdersMatcherArray<200000, 10000000>>("OrdersMatcherArray<200000,10M>");
+    runMarketMakerDumpBenchmarkScenario<OrdersMatcherArrayTemplate<200000, 10000000>>("OrdersMatcherArray<200000,10M>");
     std::cout << "runMarketMakerDumpBenchmark finished" << std::endl;
 }

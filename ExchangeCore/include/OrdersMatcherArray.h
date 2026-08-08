@@ -26,7 +26,7 @@ public:
         , _bids(std::make_unique<PriceLevel[]>(maxPriceLevels))
         , _asks(std::make_unique<PriceLevel[]>(maxPriceLevels))
         , _minAskPrice(maxPriceLevels)
-        , _maxBidPrice(std::numeric_limits<size_t>::max())
+        , _maxBidPrice(std::numeric_limits<uint32_t>::max())
         , _pool(std::make_unique<OrdersPool>(poolSize))
     {
     }
@@ -40,8 +40,8 @@ public:
         int64_t remaining = order.quantity;
 
         // choose opposite book and best-price tracker depending on side
-        PriceLevel* oppositePriceLevel = (order.side == OrderSide::Buy) ? _asks : _bids;
-        PriceLevel* ownPriceLevel = (order.side == OrderSide::Buy) ? _bids : _asks;
+        PriceLevel* oppositePriceLevel = (order.side == OrderSide::Buy) ? _asks.get() : _bids.get();
+        PriceLevel* ownPriceLevel = (order.side == OrderSide::Buy) ? _bids.get() : _asks.get();
         uint32_t& bestPrice = (order.side == OrderSide::Buy) ? _minAskPrice : _maxBidPrice;
         OrderSide oppositeSide = (order.side == OrderSide::Buy) ? OrderSide::Sell : OrderSide::Buy;
 
@@ -188,7 +188,7 @@ private:
         _pool->free(node);
     }
 
-    const size_t _maxPriceLevels;  // maximum price levels for the order book
+    const uint32_t _maxPriceLevels;  // maximum price levels for the order book
     std::unique_ptr<PriceLevel[]> _bids;
     std::unique_ptr<PriceLevel[]> _asks;
 
@@ -205,7 +205,7 @@ private:
 
 // helper class to pass parameters when we need to instantiate the class with specific template arguments.
 // userful for testing different configurations of OrdersMatcherArray
-template <size_t MaxPriceLevels, size_t PoolSize = 1000000u>
+template <uint32_t MaxPriceLevels, uint32_t PoolSize = 1000000u>
 class OrdersMatcherArrayTemplate : public OrdersMatcherArray
 {
 public:
