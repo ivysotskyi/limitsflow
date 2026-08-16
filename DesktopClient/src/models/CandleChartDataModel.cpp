@@ -1,6 +1,7 @@
 #include "models/CandleChartDataModel.h"
 
 #include <Qt>
+#include <QDateTime>
 
 QVariantMap CandleChartDataModel::CandlestickData::toQVariantMap() const
 {
@@ -70,6 +71,27 @@ bool CandleChartDataModel::updateMaxPrice(double newValue)
     _maxPrice = newValue;
 
     return true;
+}
+
+void CandleChartDataModel::updateLastPrice(double price)
+{
+    const int64_t currCandleTime = QDateTime::currentSecsSinceEpoch() / 60;
+    const bool emptyChart = _candles.isEmpty();
+    if(emptyChart || _candles.last().timestamp != currCandleTime)
+    {
+        addCandle(currCandleTime,price,price,price,price);
+        return;
+    }
+
+    CandlestickData& lastCandle = _candles.last();
+    lastCandle.close = price;
+    lastCandle.high = std::max(lastCandle.high, price);
+    lastCandle.low = std::min(lastCandle.low, price);
+
+    updateMaxPrice(price);
+    updateMinPrice(price);
+
+    emit candleChanged(_candles.count() - 1);
 }
 
 QVariantMap CandleChartDataModel::getCandle(int index) const

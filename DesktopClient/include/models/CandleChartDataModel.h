@@ -25,6 +25,7 @@ public:
     double getMaxPrice() const;
     bool updateMinPrice(double);
     bool updateMaxPrice(double);
+    void updateLastPrice(double);
 
     Q_INVOKABLE QVariantMap getCandle(int index) const;
     
