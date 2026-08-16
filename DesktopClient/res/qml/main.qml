@@ -121,7 +121,7 @@ Window {
                         text: "BUY"
                         font.bold: true
                         onClicked: {
-                            ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderType });
+                            //ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderType });
                             marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "buy", orderType);
                         }
                     }
@@ -138,7 +138,7 @@ Window {
                         text: "SELL"
                         font.bold: true
                         onClicked: {
-                            ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderType })
+                            //ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderType })
                             marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "sell", orderType);
                         }
                     }
@@ -149,10 +149,10 @@ Window {
             Item { Layout.fillHeight: true } // spacer
         }
 
-        Rectangle {
-            color: "#202020"
-            Layout.fillHeight: true
-            Layout.fillWidth: true
+        ColumnLayout {
+            CandlestickChart{
+            }
+
             ListView {
                 anchors.fill: parent
                 model: ordersModel
