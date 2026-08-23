@@ -2,7 +2,8 @@
 
 int main()
 {
-    runThroughputTests();
+    runRingBufferBenchmark();
+    runRingBufferOrderBenchmark();
     runMatcherPerformanceTest();
     runSparsePriceLevelBenchmark();
     runMarketMakerDumpBenchmark();
