@@ -67,6 +67,7 @@ public:
 private:
     uint32_t increment(uint32_t index) const noexcept
     {
+        //fast bitwise wrapping for power-of-two capacity. Instead of slow modulo division.
         return (index + 1) & (Capacity - 1);
     }
 
