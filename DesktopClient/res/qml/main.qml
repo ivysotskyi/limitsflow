@@ -151,10 +151,15 @@ Window {
 
         ColumnLayout {
             CandlestickChart{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
             }
 
             ListView {
-                anchors.fill: parent
+                Layout.fillWidth: true
+                Layout.preferredHeight: 200
+                Layout.minimumHeight: 100
+                Layout.maximumHeight: 200
                 model: ordersModel
                 delegate: Rectangle {
                     height: 40

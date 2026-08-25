@@ -1,8 +1,6 @@
 import QtQuick 2.9
 
 Item {
-    width:600
-    height:400
 
     Canvas {
         anchors.fill: parent
