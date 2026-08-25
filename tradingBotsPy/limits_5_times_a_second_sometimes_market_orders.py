@@ -239,10 +239,11 @@ def main():
     ).start()
 
     delay = 1.0 / LIMIT_ORDERS_PER_SEC
-
+    
+    last_price = 1000
+    
     while True:
         try:
-            last_price = get_price()
 
             # Apply current 1-2% directional shift
             base_price = last_price * (1 + price_shift)
@@ -278,6 +279,8 @@ def main():
                 quantity=quantity,
                 price=order_price
             )
+            
+            last_price = get_price()
 
         except Exception as e:
             print(f"Main loop error: {e}")
