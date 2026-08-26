@@ -76,6 +76,7 @@ gtest_discover_tests(ExchangeCoreTests)
 set(SOURCEBENCHMARKS
     benchmarks/main.cpp
     benchmarks/ThroughputBenchmark.cpp
+    benchmarks/RingBufferBenchmark.cpp
 )
 add_executable(Benchmarks ${SOURCEBENCHMARKS})
 target_include_directories(Benchmarks PUBLIC include)
