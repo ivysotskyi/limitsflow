@@ -51,15 +51,15 @@ private:
 
     //later - have ring of pointers to Orders. And pool of orders,
     //allocated statically (to avoid copying Order structure when pushing to ring)
-    alignas(64) SpscRingBuffer<Order, kOrderRingSize> _orderRing;
-    alignas(64) OrdersMatcher _ordersMatcher;
+    alignas(std::hardware_destructive_interference_size) SpscRingBuffer<Order, kOrderRingSize> _orderRing;
+    alignas(std::hardware_destructive_interference_size) OrdersMatcher _ordersMatcher;
 
     //next steps here to optimize reading state by other threads:
     //sequence lock
     //double buffer pointer flip
     //tripple buffer
     //these would require performance unit test and measurements
-    alignas(64) std::atomic<int64_t> _lastPrice;
+    alignas(std::hardware_destructive_interference_size) std::atomic<int64_t> _lastPrice;
 
     std::thread _thread;
     std::atomic<bool> _running {false};

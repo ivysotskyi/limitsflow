@@ -37,8 +37,8 @@ private:
         return (index + 1) % Capacity;
     }
 
-    alignas(64) std::atomic<uint32_t> _head;
-    alignas(64) std::atomic<uint32_t> _tail;
+    alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _head;
+    alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _tail;
 
     T _buffer[Capacity];
 
