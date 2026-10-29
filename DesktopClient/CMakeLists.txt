@@ -4,19 +4,22 @@ find_package(Qt6 COMPONENTS Core Quick Network REQUIRED)
 
 set(DESKTOP_SOURCES
     src/main.cpp
-	src/RESTApiConnection.cpp
-	src/models/MarketDataModel.cpp
+        src/RESTApiConnection.cpp
+        src/models/CandleChartDataModel.cpp
+        src/models/MarketDataModel.cpp
 )
 
 set(DESKTOP_HEADERS
-	include/RESTApiConnection.h
-	include/models/MarketDataModel.h
+        include/RESTApiConnection.h
+        include/models/CandleChartDataModel.h
+        include/models/MarketDataModel.h
 )
 
 set(DESKTOP_RESOURCES
     res/qml.qrc
-	res/qml/main.qml
-	res/qml/Panel.qml
+        res/qml/main.qml
+        res/qml/CandlestickChart.qml
+        res/qml/Panel.qml
 )
 
 add_executable(DesktopClient ${DESKTOP_SOURCES} ${DESKTOP_HEADERS} ${DESKTOP_RESOURCES})

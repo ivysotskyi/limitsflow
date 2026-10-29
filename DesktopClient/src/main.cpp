@@ -4,6 +4,7 @@
 #include <QSettings>
 
 #include "RESTApiConnection.h"
+#include "models/CandleChartDataModel.h"
 #include "models/MarketDataModel.h"
 
 int main(int argc, char *argv[])
@@ -22,7 +23,7 @@ int main(int argc, char *argv[])
     // TODO make UI for these settings later
     settings.setValue("network/ip", "127.0.0.1");
     settings.setValue("network/port", 33912);
-    settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 1000);
+    settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 200);
 
     RESTApiConnection restApiConnection(
         settings.value("network/ip").toString(),
@@ -34,11 +35,14 @@ int main(int argc, char *argv[])
         restApiConnection.placeOrder(price, amount, side, orderType);
 	});
 
+    CandleChartDataModel candleChartDataModel;
+
     const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
-    restApiConnection.startMarketDataPolling(marketDataModel, timeIntervalMsec);
+    restApiConnection.startMarketDataPolling(marketDataModel, candleChartDataModel, timeIntervalMsec);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
+    engine.rootContext()->setContextProperty("candleChartDataModel", &candleChartDataModel);
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;

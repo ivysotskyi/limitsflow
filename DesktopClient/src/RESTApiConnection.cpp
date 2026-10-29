@@ -1,5 +1,6 @@
 #include "RESTApiConnection.h"
 
+#include "models/CandleChartDataModel.h"
 #include "models/MarketDataModel.h"
 
 #include <QJsonDocument>
@@ -70,7 +71,7 @@ void RESTApiConnection::placeOrder(double price, double amount, QString side, QS
         });
 }
 
-void RESTApiConnection::startMarketDataPolling(MarketDataModel& marketDataModel, int timeIntervalMsec)
+void RESTApiConnection::startMarketDataPolling(MarketDataModel& marketDataModel, CandleChartDataModel& chartModel, int timeIntervalMsec)
 {
     QUrl url("http://" + _ip + ":" + QString::number(_port) + "/ticker/price?symbol=" + _symbol);
     QNetworkRequest request(url);
@@ -78,7 +79,7 @@ void RESTApiConnection::startMarketDataPolling(MarketDataModel& marketDataModel,
     QNetworkReply* reply = pricePollManager.get(request);
 
     QObject::connect(reply, &QNetworkReply::finished,
-        [this, reply, &marketDataModel, timeIntervalMsec]() {
+        [this, reply, &marketDataModel, &chartModel, timeIntervalMsec]() {
             if (reply->error() != QNetworkReply::NoError) {
                 qWarning() << "Network error:" << reply->errorString();
             }
@@ -90,6 +91,7 @@ void RESTApiConnection::startMarketDataPolling(MarketDataModel& marketDataModel,
                     QJsonObject obj = doc.object();
                     double price = obj["price"].toDouble();
                     marketDataModel.setLastPrice(price); // set parsed price
+                    chartModel.updateLastPrice(price);
                 }
                 else {
                     qWarning() << "Invalid JSON response";
@@ -100,8 +102,8 @@ void RESTApiConnection::startMarketDataPolling(MarketDataModel& marketDataModel,
 
             // schedule next poll
             QTimer::singleShot(timeIntervalMsec, &marketDataModel,
-                [this, &marketDataModel, timeIntervalMsec]() {
-                    startMarketDataPolling(marketDataModel, timeIntervalMsec);
+                [this, &marketDataModel, &chartModel, timeIntervalMsec]() {
+                    startMarketDataPolling(marketDataModel, chartModel, timeIntervalMsec);
                 });
         });
 }
