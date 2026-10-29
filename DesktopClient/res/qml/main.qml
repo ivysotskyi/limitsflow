@@ -121,7 +121,6 @@ Window {
                         text: "BUY"
                         font.bold: true
                         onClicked: {
-                            //ordersModel.append({ price: inputPrice.text, amount : inputAmount.text, type: "buy", mode: orderType });
                             marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "buy", orderType);
                         }
                     }
@@ -138,7 +137,6 @@ Window {
                         text: "SELL"
                         font.bold: true
                         onClicked: {
-                            //ordersModel.append({ price: inputPrice.text, amount: inputAmount.text, type: "sell", mode: orderType })
                             marketDataModel.placeOrder(Number(inputPrice.text), Number(inputAmount.text), "sell", orderType);
                         }
                     }

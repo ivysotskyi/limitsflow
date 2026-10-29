@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
     // TODO make UI for these settings later
     settings.setValue("network/ip", "127.0.0.1");
     settings.setValue("network/port", 33912);
-    settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 1000);
+    settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 200);
 
     RESTApiConnection restApiConnection(
         settings.value("network/ip").toString(),
