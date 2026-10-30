@@ -3,12 +3,12 @@
 #include <functional>
 #include <memory>
 
-class JsonCmdServer
+class GatewayREST
 {
 public:
-	JsonCmdServer();
+	GatewayREST();
 	void start(int port);
-	~JsonCmdServer();
+	~GatewayREST();
 
 private:
 	struct Impl;
