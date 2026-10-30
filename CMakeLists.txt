@@ -15,6 +15,13 @@ endif()
 add_subdirectory(external/json)
 add_subdirectory(external/cpp-httplib)
 
+# QuickFIX
+set(QUICKFIX_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(QUICKFIX_TESTS OFF CACHE BOOL "" FORCE)
+set(QUICKFIX_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+#set(QUICKFIX_LIB_OUTPUT_DIR "${CMAKE_BINARY_DIR}/out" CACHE PATH "QuickFIX output directory" FORCE)
+add_subdirectory(external/quickfix)
+
 # don't build examples and installation (GTest)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE) # MSVC

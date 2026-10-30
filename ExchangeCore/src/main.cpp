@@ -1,5 +1,6 @@
 #include "OrdersMatcher.h"
 #include "GatewayREST.h"
+#include "GatewayFIX.h"
 #include "TickerContext.h"
 #include "TickersStorage.h"
 
@@ -14,6 +15,18 @@ int main()
     tickers.addTicker("EUR", TickerContext{ 100000, 1 });
 
     GatewayREST rest(tickers);
-    rest.start(33912);
+    GatewayREST fix(tickers);
+
+    std::jthread restThread([&rest](std::stop_token stopToken) {
+        rest.start(33912);
+        });
+
+    std::jthread fixThread([&fix](std::stop_token stopToken) {
+        fix.start(5001);
+        });
+
+    restThread.join();
+    fixThread.join();
+
     return 0;
 }
