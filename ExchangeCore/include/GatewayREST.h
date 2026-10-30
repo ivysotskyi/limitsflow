@@ -1,15 +1,18 @@
 #pragma once
 
-#include <functional>
+#include "ITickersStorage.h"
+
 #include <memory>
 
 class GatewayREST
 {
 public:
-	GatewayREST();
-	void start(int port);
+	GatewayREST(ITickersStorage& tickersStorage);
 	~GatewayREST();
+	GatewayREST(const GatewayREST&) = delete;
+	GatewayREST& operator=(const GatewayREST&) = delete;
 
+	void start(int port);
 private:
 	struct Impl;
 	std::unique_ptr<Impl> _pImpl;

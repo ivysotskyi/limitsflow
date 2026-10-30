@@ -14,15 +14,17 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #############################
 #    core library           #
 set(SOURCES_LIB
-    src/LimitsFlowJson.cpp
+    src/GatewayREST.cpp
     src/OrdersMatcher.cpp
     src/OrdersPool.cpp
     src/TickerContext.cpp
     src/TickerEngine.cpp
+    src/TickersStorage.cpp
     src/Trade.cpp
 )
 set(HEADERS_LIB
-    include/LimitsFlowJson.h
+    include/ITickersStorage.h
+    include/GatewayREST.h
     include/Order.h
     include/OrdersList.h
     include/OrdersPool.h
@@ -31,6 +33,7 @@ set(HEADERS_LIB
     include/SpscRingBuffer.h
     include/TickerContext.h
     include/TickerEngine.h
+    include/TickersStorage.h
     include/Trade.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
