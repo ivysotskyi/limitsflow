@@ -52,9 +52,25 @@ source_group("include" FILES ${HEADERS_LIB})
 #     prod executable       #
 set(SOURCESEXEC
     src/main.cpp
+    config/fix/acceptor.ini
+    config/fix/FIX44.xml
 )
 add_executable(ExchangeCore ${SOURCESEXEC})
 target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
+
+set_target_properties(ExchangeCore PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:ExchangeCore>"
+)
+
+# copy config files into build directory
+add_custom_command(TARGET ExchangeCore POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/fix/acceptor.ini"
+        "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/acceptor.ini"
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/fix/FIX44.xml"
+        "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/FIX44.xml"
+)
 
 #############################
 # tests executable          #
