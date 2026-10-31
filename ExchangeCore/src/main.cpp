@@ -6,6 +6,9 @@
 
 #include <thread>
 
+#include <exception>
+#include <iostream>
+
 int main()
 {
     TickersStorage tickers;
@@ -14,19 +17,15 @@ int main()
     tickers.addTicker("ES", TickerContext{ 4, 1 }); //real futures ticks for ES (SPX) is 0.25 dollars
     tickers.addTicker("EUR", TickerContext{ 100000, 1 });
 
+    tickers.startAll();
+
+    GatewayFIX fix(tickers, "config/fix/acceptor.ini");
+    fix.start(); // async (returns control to this thread)
+
     GatewayREST rest(tickers);
-    GatewayREST fix(tickers);
+    rest.start(33912); // synchronous (blocks thread)
 
-    std::jthread restThread([&rest](std::stop_token stopToken) {
-        rest.start(33912);
-        });
-
-    std::jthread fixThread([&fix](std::stop_token stopToken) {
-        fix.start(5001);
-        });
-
-    restThread.join();
-    fixThread.join();
+    tickers.stopAll();
 
     return 0;
 }

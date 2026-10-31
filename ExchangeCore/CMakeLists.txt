@@ -53,7 +53,6 @@ source_group("include" FILES ${HEADERS_LIB})
 set(SOURCESEXEC
     src/main.cpp
     config/fix/acceptor.ini
-    config/fix/FIX44.xml
 )
 add_executable(ExchangeCore ${SOURCESEXEC})
 target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
@@ -68,7 +67,7 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
         "${CMAKE_CURRENT_SOURCE_DIR}/config/fix/acceptor.ini"
         "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/acceptor.ini"
     COMMAND ${CMAKE_COMMAND} -E copy
-        "${CMAKE_CURRENT_SOURCE_DIR}/config/fix/FIX44.xml"
+        "${CMAKE_SOURCE_DIR}/external/quickfix/spec/FIX44.xml"
         "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/FIX44.xml"
 )
 

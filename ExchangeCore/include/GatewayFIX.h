@@ -3,17 +3,18 @@
 #include "ITickersStorage.h"
 
 #include <memory>
+#include <string>
 
 class GatewayFIX
 {
 public:
-    GatewayFIX(ITickersStorage& tickersStorage);
+    GatewayFIX(ITickersStorage& tickersStorage, std::string fixConfigFile);
     ~GatewayFIX();
 
     GatewayFIX(const GatewayFIX&) = delete;
     GatewayFIX& operator=(const GatewayFIX&) = delete;
 
-    void start(int port);
+    void start();
     void stop();
 
 private:

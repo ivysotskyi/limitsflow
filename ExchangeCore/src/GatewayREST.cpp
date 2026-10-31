@@ -10,12 +10,10 @@ struct GatewayREST::Impl
     Impl(ITickersStorage& tickersStorage)
         : tickers(tickersStorage)
     {
-        tickers.startAll();
     }
 
     ~Impl()
     {
-        tickers.stopAll();
     }
 
 	httplib::Server server;
@@ -249,4 +247,12 @@ void GatewayREST::start(int port)
     _pImpl->server.listen("0.0.0.0", port);
 }
 
-GatewayREST::~GatewayREST() = default;
+void GatewayREST::stop()
+{
+    _pImpl->server.stop();
+}
+
+GatewayREST::~GatewayREST()
+{
+    stop();
+}
