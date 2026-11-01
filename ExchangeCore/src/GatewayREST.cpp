@@ -1,40 +1,31 @@
-#include "LimitsFlowJson.h"
+#include "GatewayREST.h"
 #include "TickerContext.h"
 #include "TickerEngine.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
-struct JsonCmdServer::Impl
+struct GatewayREST::Impl
 {
-    Impl()
+    Impl(ITickersStorage& tickersStorage)
+        : tickers(tickersStorage)
     {
-        tickers.emplace("BTC", TickerContext{10, 1000});
-        tickers.emplace("ES", TickerContext{4, 1}); //real futures ticks for ES (SPX) is 0.25 dollars
-        tickers.emplace("EUR", TickerContext{100000, 1});
-
-        for (auto& ticker : tickers) {
-            ticker.second.tickerEngine->start();
-        }
     }
 
     ~Impl()
     {
-        for (auto& ticker : tickers) {
-            ticker.second.tickerEngine->stop();
-        }
     }
 
 	httplib::Server server;
-    std::map<std::string, TickerContext> tickers;
+    ITickersStorage& tickers;
 };
 
-JsonCmdServer::JsonCmdServer()
-	: _pImpl(std::make_unique<Impl>())
+GatewayREST::GatewayREST(ITickersStorage& tickersStorage)
+	: _pImpl(std::make_unique<Impl>(tickersStorage))
 {
 }
 
-void JsonCmdServer::start(int port)
+void GatewayREST::start(int port)
 {
 	_pImpl->server.Get("/ticker/price",
         [this](const httplib::Request& req, httplib::Response& res)
@@ -45,7 +36,9 @@ void JsonCmdServer::start(int port)
             {
                 std::string symbol = req.get_param_value("symbol");
 
-                if (_pImpl->tickers.count(symbol) == 0)
+                TickerContext* ticker = _pImpl->tickers.findTicker(symbol);
+
+                if (!ticker)
                 {
                     response = {
                         {"symbol", symbol},
@@ -55,7 +48,7 @@ void JsonCmdServer::start(int port)
                 {
                     response = {
                         {"symbol", symbol},
-                        {"price", _pImpl->tickers[symbol].tickerEngine->readState() * _pImpl->tickers[symbol].getTickSize()}
+                        {"price", ticker->tickerEngine->readState() * ticker->getTickSize()}
                     };
                 }
             }
@@ -72,9 +65,9 @@ void JsonCmdServer::start(int port)
             {
                 std::string symbol = req.get_param_value("symbol");
 
-				auto itFoundTicker = _pImpl->tickers.find(symbol);
+                TickerContext* ticker = _pImpl->tickers.findTicker(symbol);
 
-                if (itFoundTicker == _pImpl->tickers.end())
+                if (!ticker)
                 {
                     response = {
                         {"symbol", symbol},
@@ -86,8 +79,8 @@ void JsonCmdServer::start(int port)
                     nlohmann::json symbolJson;
                     symbolJson["symbol"] = symbol;
 
-                    const double tickSize = itFoundTicker->second.getTickSize();
-                    const double lotStep = itFoundTicker->second.getLotStep();
+                    const double tickSize = ticker->getTickSize();
+                    const double lotStep = ticker->getLotStep();
 
                     // orderTypes
                     symbolJson["orderTypes"] = {
@@ -181,9 +174,9 @@ void JsonCmdServer::start(int port)
             }
             else
             {
-                auto itFoundTicker = _pImpl->tickers.find(symbol);
+                TickerContext* ticker = _pImpl->tickers.findTicker(symbol);
 
-                if (itFoundTicker == _pImpl->tickers.end())
+                if (!ticker)
                 {
                     response = {
                         {"symbol", symbol},
@@ -193,7 +186,7 @@ void JsonCmdServer::start(int port)
                 else
                 {
                     if (order.type == OrderType::Limit &&
-                        !TickerContext::convertStrFloatNumToScaledInt(order.price, priceInput, itFoundTicker->second.priceScale))
+                        !TickerContext::convertStrFloatNumToScaledInt(order.price, priceInput, ticker->priceScale))
                     {
                         response = {
                             {"symbol", symbol},
@@ -202,7 +195,7 @@ void JsonCmdServer::start(int port)
                         res.set_content(response.dump(), "application/json");
                         return;
                     }
-                    if (!TickerContext::convertStrFloatNumToScaledInt(order.quantity, quantityInput, itFoundTicker->second.quantityScale))
+                    if (!TickerContext::convertStrFloatNumToScaledInt(order.quantity, quantityInput, ticker->quantityScale))
                     {
                         response = {
                             {"symbol", symbol},
@@ -221,7 +214,16 @@ void JsonCmdServer::start(int port)
 
                     // TODO: validate price and quantity with tick size and lot step of this symbol
 
-                    //need to move to '<<' operator of 'Trade'
+                    //here we push (copy) an order into a ring internal memory, that's why
+                    //we don't care that stack order object is destroyed once we out of this lambda
+                    if (!ticker->tickerEngine->getRing().push(order))
+                    {
+                        response = {
+                            { "symbol", symbol },
+                            { "error", "system overloaded" }
+                        };
+                    }
+
                     std::cout << "server accepted order"
                         << "orderId=" << order.id
                         << " side=" << (order.side == OrderSide::Buy ? "buy" : "sell")
@@ -229,9 +231,6 @@ void JsonCmdServer::start(int port)
                         << " price=" << order.price
                         << " quantity=" << order.quantity
                         << std::endl;
-                    //here we push (copy) an order into a ring internal memory, that's why
-                    //we don't care that stack order object is destroyed once we out of this lambda
-                    _pImpl->tickers[symbol].tickerEngine->getRing().push(order);
                 }
             }
 
@@ -248,4 +247,12 @@ void JsonCmdServer::start(int port)
     _pImpl->server.listen("0.0.0.0", port);
 }
 
-JsonCmdServer::~JsonCmdServer() = default;
+void GatewayREST::stop()
+{
+    _pImpl->server.stop();
+}
+
+GatewayREST::~GatewayREST()
+{
+    stop();
+}

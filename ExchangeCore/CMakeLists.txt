@@ -14,15 +14,19 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #############################
 #    core library           #
 set(SOURCES_LIB
-    src/LimitsFlowJson.cpp
+    src/GatewayFIX.cpp
+    src/GatewayREST.cpp
     src/OrdersMatcher.cpp
     src/OrdersPool.cpp
     src/TickerContext.cpp
     src/TickerEngine.cpp
+    src/TickersStorage.cpp
     src/Trade.cpp
 )
 set(HEADERS_LIB
-    include/LimitsFlowJson.h
+    include/ITickersStorage.h
+    include/GatewayFIX.h
+    include/GatewayREST.h
     include/Order.h
     include/OrdersList.h
     include/OrdersPool.h
@@ -31,12 +35,14 @@ set(HEADERS_LIB
     include/SpscRingBuffer.h
     include/TickerContext.h
     include/TickerEngine.h
+    include/TickersStorage.h
     include/Trade.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
 target_link_libraries(ExchangeCoreLib PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(ExchangeCoreLib PRIVATE ../external/cpp-httplib)
+target_link_libraries(ExchangeCoreLib PRIVATE quickfix)
 
 # Visual Studio filters
 source_group("src" FILES ${SOURCES_LIB})
@@ -46,9 +52,24 @@ source_group("include" FILES ${HEADERS_LIB})
 #     prod executable       #
 set(SOURCESEXEC
     src/main.cpp
+    config/fix/acceptor.ini
 )
 add_executable(ExchangeCore ${SOURCESEXEC})
 target_link_libraries(ExchangeCore PRIVATE ExchangeCoreLib)
+
+set_target_properties(ExchangeCore PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:ExchangeCore>"
+)
+
+# copy config files into build directory
+add_custom_command(TARGET ExchangeCore POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/fix/acceptor.ini"
+        "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/acceptor.ini"
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${CMAKE_SOURCE_DIR}/external/quickfix/spec/FIX44.xml"
+        "$<TARGET_FILE_DIR:ExchangeCore>/config/fix/FIX44.xml"
+)
 
 #############################
 # tests executable          #

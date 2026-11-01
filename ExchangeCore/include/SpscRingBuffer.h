@@ -1,6 +1,15 @@
 #pragma once
 
 #include <atomic>
+#include <new>
+
+#ifdef __cpp_lib_hardware_interference_size
+    using std::hardware_destructive_interference_size;
+#else
+    // 64 bytes is the standard cache line size for most modern CPUs
+    // Change to 128 if targeting Apple Silicon exclusively
+    constexpr std::size_t hardware_destructive_interference_size = 64;
+#endif
 
 template <typename T, uint32_t Capacity>
 class SpscRingBuffer
@@ -73,6 +82,7 @@ private:
 
     alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _head;
     alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _tail;
+
 
     T _buffer[Capacity];
 
