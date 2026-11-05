@@ -4,6 +4,9 @@ project(LimitsFlow)
 
 option(BUILD_DESKTOP_CLIENT "Build DesktopClient" OFF)
 
+# must be in the top-level CMakeLists.txt so `ctest` run from the build root finds the tests
+enable_testing()
+
 add_subdirectory(ExchangeCore)
 
 if(BUILD_DESKTOP_CLIENT)

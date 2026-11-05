@@ -41,5 +41,8 @@
 *.dwo
 /build
 
-# Qt information files
+# IDE information files
 .qtcreator
+.vs/
+.vscode/
+.idea/
