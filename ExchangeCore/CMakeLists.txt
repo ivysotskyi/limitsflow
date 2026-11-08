@@ -14,6 +14,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #############################
 #    core library           #
 set(SOURCES_LIB
+    src/AssetsStorage.cpp
     src/GatewayFIX.cpp
     src/GatewayREST.cpp
     src/OrdersMatcher.cpp
@@ -24,6 +25,8 @@ set(SOURCES_LIB
     src/Trade.cpp
 )
 set(HEADERS_LIB
+    include/Asset.h
+    include/AssetsStorage.h
     include/ITickersStorage.h
     include/GatewayFIX.h
     include/GatewayREST.h
@@ -75,6 +78,7 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+    tests/TestAssetsStorage.cpp
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
     tests/TestPriceIndexTracker.cpp

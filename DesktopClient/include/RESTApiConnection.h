@@ -18,6 +18,6 @@ public:
 private:
     const QString _ip;
     int _port = 0;
-    QString _symbol = "BTC"; // TODO make configurable later
+    QString _symbol = "BTCUSD"; // TODO make configurable later
     QNetworkAccessManager pricePollManager;
 };

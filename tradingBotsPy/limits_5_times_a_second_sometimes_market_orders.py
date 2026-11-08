@@ -5,7 +5,7 @@ import threading
 from decimal import Decimal
 
 BASE_URL = "http://127.0.0.1:33912"
-SYMBOL = "BTC"
+SYMBOL = "BTCUSD"
 
 LIMIT_ORDERS_PER_SEC = 5
 LIMIT_QTY_MIN = 0.01

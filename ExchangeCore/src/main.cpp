@@ -9,17 +9,18 @@
 #include <exception>
 #include <iostream>
 
+const char* const fixConfigFile = "config/fix/acceptor.ini";
 int main()
 {
     TickersStorage tickers;
 
-    tickers.addTicker("BTC", TickerContext{ 10, 1000 });
-    tickers.addTicker("ES", TickerContext{ 4, 1 }); //real futures ticks for ES (SPX) is 0.25 dollars
-    tickers.addTicker("EUR", TickerContext{ 100000, 1 });
+    tickers.addTicker("BTCUSD", TickerContext{ 10, 1000 });
+    tickers.addTicker("ESUSD", TickerContext{ 4, 1 }); //real futures ticks for ES (SPX) is 0.25 dollars
+    tickers.addTicker("EURUSD", TickerContext{ 100000, 1 });
 
     tickers.startAll();
 
-    GatewayFIX fix(tickers, "config/fix/acceptor.ini");
+    GatewayFIX fix(tickers, fixConfigFile);
     fix.start(); // async (returns control to this thread)
 
     GatewayREST rest(tickers);
