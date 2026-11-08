@@ -8,8 +8,10 @@ TickerContext::TickerContext()
 {
 }
 
-TickerContext::TickerContext(int64_t priceScale_, int64_t quantityScale_)
-    : tickerEngine(std::make_unique<TickerEngine>())
+TickerContext::TickerContext(uint32_t baseAssetId_, uint32_t quoteAssetId_, int64_t priceScale_, int64_t quantityScale_)
+    : baseAssetId(baseAssetId_)
+    , quoteAssetId(quoteAssetId_)
+    , tickerEngine(std::make_unique<TickerEngine>())
     , priceScale(priceScale_)
     , quantityScale(quantityScale_)
 {
