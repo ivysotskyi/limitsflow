@@ -79,7 +79,8 @@ public:
             //execute limit/market order against the maker at best price
             if (remaining >= maker->order.quantity)
             {
-                Trade t{ maker->order.id, order.id, maker->order.quantity, maker->order.price };
+                Trade t{ maker->order.id, order.id, maker->order.quantity, maker->order.price,
+                    maker->order.baseWalletId, maker->order.quoteWalletId, order.baseWalletId, order.quoteWalletId };
                 remaining -= maker->order.quantity;
 
                 //remove executed maker from the book
@@ -88,7 +89,8 @@ public:
             }
             else
             {
-                Trade t{ maker->order.id, order.id, remaining, maker->order.price };
+                Trade t{ maker->order.id, order.id, remaining, maker->order.price,
+                    maker->order.baseWalletId, maker->order.quoteWalletId, order.baseWalletId, order.quoteWalletId };
                 maker->order.quantity -= remaining;
                 remaining = 0;
                 _onTrade(t);

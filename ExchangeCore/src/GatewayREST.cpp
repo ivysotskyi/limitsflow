@@ -5,6 +5,8 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <charconv>
+
 struct GatewayREST::Impl
 {
     Impl(ITickersStorage& tickersStorage)
@@ -147,6 +149,16 @@ void GatewayREST::start(int port)
                 {
                     order.type = OrderType::Market;
                 }
+            }
+            if (req.has_param("baseWalletId"))
+            {
+                const std::string id = req.get_param_value("baseWalletId");
+                std::from_chars(id.data(), id.data() + id.size(), order.baseWalletId);
+            }
+            if (req.has_param("quoteWalletId"))
+            {
+                const std::string id = req.get_param_value("quoteWalletId");
+                std::from_chars(id.data(), id.data() + id.size(), order.quoteWalletId);
             }
             if (req.has_param("timeInForce"))
             {

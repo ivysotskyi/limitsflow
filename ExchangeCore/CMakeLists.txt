@@ -23,6 +23,7 @@ set(SOURCES_LIB
     src/TickerEngine.cpp
     src/TickersStorage.cpp
     src/Trade.cpp
+    src/WalletsStorage.cpp
 )
 set(HEADERS_LIB
     include/Asset.h
@@ -40,6 +41,8 @@ set(HEADERS_LIB
     include/TickerEngine.h
     include/TickersStorage.h
     include/Trade.h
+    include/Wallet.h
+    include/WalletsStorage.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
@@ -85,7 +88,9 @@ set(SOURCESTESTS
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
+    tests/TestTickerEngineWallets.cpp
     tests/TestIntrusiveOrdersPool.cpp
+    tests/TestWalletsStorage.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)

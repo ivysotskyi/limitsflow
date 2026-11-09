@@ -6,6 +6,9 @@ from decimal import Decimal
 
 BASE_URL = "http://127.0.0.1:33912"
 SYMBOL = "BTCUSD"
+# demo wallets from ExchangeCore/src/main.cpp
+BASE_WALLET_ID = 2   # BTC
+QUOTE_WALLET_ID = 1  # USD
 
 LIMIT_ORDERS_PER_SEC = 5
 LIMIT_QTY_MIN = 0.01
@@ -71,7 +74,9 @@ def send_order(side, order_type, quantity, price=None):
         "symbol": SYMBOL,
         "side": side,
         "type": order_type,
-        "quantity": quantity
+        "quantity": quantity,
+        "baseWalletId": BASE_WALLET_ID,
+        "quoteWalletId": QUOTE_WALLET_ID
     }
 
     if order_type == "limit":

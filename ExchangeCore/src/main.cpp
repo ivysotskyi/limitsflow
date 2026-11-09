@@ -3,7 +3,9 @@
 #include "GatewayREST.h"
 #include "GatewayFIX.h"
 #include "TickerContext.h"
+#include "TickerEngine.h"
 #include "TickersStorage.h"
+#include "WalletsStorage.h"
 
 #include <thread>
 
@@ -31,11 +33,32 @@ int main()
     const Asset& btc = *assets.findAsset("BTC");
     const Asset& es = *assets.findAsset("ES");
 
+    // demo balances, until there is a way to create and fund wallets
+    WalletsStorage wallets;
+
+    bool walletsOk = true;
+    walletsOk &= wallets.addWallet({ 1, usd.id, 100000000000 });
+    walletsOk &= wallets.addWallet({ 2, btc.id, 100000000000000 });
+    walletsOk &= wallets.addWallet({ 3, es.id, 1000000 });
+    walletsOk &= wallets.addWallet({ 4, eur.id, 100000000000 });
+    if (!walletsOk)
+    {
+        std::cerr << "Failed to configure wallets" << std::endl;
+        return 1;
+    }
+
     TickersStorage tickers;
 
-    tickers.addTicker("BTCUSD", TickerContext{ btc.id, usd.id, 10, 1000 });
-    tickers.addTicker("ESUSD", TickerContext{ es.id, usd.id, 4, 1 }); //real futures ticks for ES (SPX) is 0.25 dollars
-    tickers.addTicker("EURUSD", TickerContext{ eur.id, usd.id, 100000, 1 });
+    auto addTicker = [&](const char* name, const Asset& base, const Asset& quote, int64_t priceScale, int64_t quantityScale)
+    {
+        TickerContext context{ base.id, quote.id, priceScale, quantityScale };
+        context.tickerEngine->useWallets({ &wallets, base.id, quote.id, base.scale, quote.scale, priceScale, quantityScale });
+        tickers.addTicker(name, std::move(context));
+    };
+
+    addTicker("BTCUSD", btc, usd, 10, 1000);
+    addTicker("ESUSD", es, usd, 4, 1); //real futures ticks for ES (SPX) is 0.25 dollars
+    addTicker("EURUSD", eur, usd, 100000, 1);
 
     tickers.startAll();
 
