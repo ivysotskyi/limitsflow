@@ -42,6 +42,9 @@ add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
 target_link_libraries(ExchangeCoreLib PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(ExchangeCoreLib PRIVATE ../external/cpp-httplib)
+
+# only a few Boost headers are copied there (not the whole Boost)
+target_include_directories(ExchangeCoreLib PRIVATE ../external/boost/include)
 target_link_libraries(ExchangeCoreLib PRIVATE quickfix)
 
 # Visual Studio filters
