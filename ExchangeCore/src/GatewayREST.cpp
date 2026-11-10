@@ -216,7 +216,7 @@ void GatewayREST::start(int port)
 
                     //here we push (copy) an order into a ring internal memory, that's why
                     //we don't care that stack order object is destroyed once we out of this lambda
-                    if (!ticker->tickerEngine->getRing().push(order))
+                    if (!ticker->tickerEngine->submit(order))
                     {
                         response = {
                             { "symbol", symbol },
