@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     settings.setValue("network/ip", "127.0.0.1");
     settings.setValue("network/port", 33912);
     settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 200);
-    settings.setValue("market/symbol", "BTCUSD");
+    settings.setValue("market/symbol", "BTC");
 
     // One source for the symbol: the REST connection requests its data, the chart shows its name.
     const QString symbol = settings.value("market/symbol").toString();

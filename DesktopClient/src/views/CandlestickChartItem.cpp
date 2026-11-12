@@ -1,23 +1,41 @@
 #include "views/CandlestickChartItem.h"
 
 #include <QColor>
+#include <QDateTime>
 #include <QFont>
+#include <QFontMetricsF>
 #include <QPainter>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
 
 namespace
 {
     // Dark theme colours, same as the former QML Canvas chart.
     const QColor backgroundColor("#101010");
     const QColor gridColor("#545454");
+    // Vertical lines of minor time ticks: dimmer, so the major ones stand out.
+    const QColor minorGridColor("#2e2e2e");
     const QColor gridLabelsColor("#767676");
     const QColor bullishColor("#2ecc71");
     const QColor bearishColor("#e74c3c");
 
+    // Time axis at the bottom: a line with two label rows under it.
+    constexpr double timeAxisTickLength = 4;
+    constexpr double timeAxisRowHeight = 15;
+    constexpr double timeAxisHeight = timeAxisTickLength + 2 * timeAxisRowHeight;
+    // Minimum distance between neighbouring minor ticks, so their labels don't collide.
+    constexpr double minTimeTickSpacingPx = 60;
+    // Free space between two labels on the same row.
+    constexpr double timeLabelGapPx = 6;
+    // A major tick is at least this many minor ticks apart.
+    constexpr int64_t minMinorTicksPerMajor = 4;
+
     constexpr double marginYTop = 20;
-    constexpr double marginYBottom = 20;
+    // Price area ends above the time axis.
+    constexpr double marginYBottom = timeAxisHeight + 10;
     // Space on the right reserved for price labels; candles end left of it.
     constexpr double marginXRight = 50;
     // Gap between neighbouring candle bodies, in pixels.
@@ -48,6 +66,77 @@ namespace
             niceFraction = 5;
 
         return niceFraction * magnitude;
+    }
+
+    // Time tick steps in seconds that read well on an axis. Each one divides the
+    // coarser steps used as its major level, so minor and major ticks line up.
+    constexpr std::array<int64_t, 18> niceTimeSteps{
+        5,
+        10,
+        15,
+        30, // seconds
+        60,
+        120,
+        300,
+        600,
+        900,
+        1800, // minutes
+        3600,
+        7200,
+        14400,
+        28800,
+        43200, // hours
+        86400,
+        172800,
+        604800, // days, week
+    };
+
+    // Smallest nice step that is a whole number of candles and leaves enough room between
+    // ticks at the current zoom. Zooming in automatically gives finer ticks.
+    int64_t chooseMinorTimeStep(int64_t timeframeSec, double barSpacing)
+    {
+        for (const int64_t step : niceTimeSteps)
+        {
+            if (step % timeframeSec != 0)
+                continue;
+            if (static_cast<double>(step / timeframeSec) * barSpacing >= minTimeTickSpacingPx)
+                return step;
+        }
+        return niceTimeSteps.back();
+    }
+
+    // Coarser level: smallest nice step that is a multiple of the minor one and spans
+    // at least minMinorTicksPerMajor minor ticks (e.g. 15s -> 1m, 1m -> 5m, 1h -> 4h).
+    int64_t chooseMajorTimeStep(int64_t minorStep)
+    {
+        for (const int64_t step : niceTimeSteps)
+        {
+            if (step >= minorStep * minMinorTicksPerMajor && step % minorStep == 0)
+                return step;
+        }
+        return minorStep * minMinorTicksPerMajor;
+    }
+
+    // 90 -> "1m30s", 3600 -> "1h", 0 -> "".
+    QString formatDuration(int64_t seconds)
+    {
+        struct Unit
+        {
+            int64_t seconds;
+            const char* suffix;
+        };
+        constexpr std::array<Unit, 4> units{ { { 86400, "d" }, { 3600, "h" }, { 60, "m" }, { 1, "s" } } };
+
+        QString text;
+        for (const Unit& unit : units)
+        {
+            if (seconds >= unit.seconds)
+            {
+                text += QString::number(seconds / unit.seconds) + QLatin1String(unit.suffix);
+                seconds %= unit.seconds;
+            }
+        }
+        return text;
     }
 } // namespace
 
@@ -115,8 +204,80 @@ void CandlestickChartItem::paint(QPainter* painter)
     if (!_model || _viewport->getLastVisibleIndex() < _viewport->getFirstVisibleIndex())
         return;
 
+    QFont font = painter->font();
+    font.setPixelSize(labelFontPixelSize);
+    painter->setFont(font);
+
+    // Grids first, so the candles are drawn on top of the lines.
+    drawTimeAxis(painter);
     drawPriceGrid(painter);
     drawCandles(painter);
+}
+
+void CandlestickChartItem::drawTimeAxis(QPainter* painter) const
+{
+    const auto& candles = _model->candles();
+    const int64_t timeframeSec = _model->getTimeframeSec();
+    const int64_t minorStep = chooseMinorTimeStep(timeframeSec, _viewport->getBarSpacing());
+    const int64_t majorStep = chooseMajorTimeStep(minorStep);
+
+    // Labels are relative to the candle period that contains "now", so they are exact
+    // multiples of the timeframe and only change when a new period starts.
+    // Temporary: client clock. With server history this becomes server time / clock labels.
+    const int64_t nowSec = QDateTime::currentSecsSinceEpoch();
+    const int64_t currentPeriodStart = nowSec - nowSec % timeframeSec;
+
+    const double axisY = height() - timeAxisHeight;
+    const QFontMetricsF metrics(painter->font());
+    const double minorBaseline = axisY + timeAxisTickLength + metrics.ascent();
+    const double majorBaseline = minorBaseline + timeAxisRowHeight;
+
+    painter->setPen(gridColor);
+    painter->drawLine(QPointF(0, axisY), QPointF(width(), axisY));
+
+    // Right edge of the last label drawn on each row, to skip overlapping labels.
+    // Gaps in trading can squeeze ticks closer than the chosen step suggests.
+    double minorRowEnd = -std::numeric_limits<double>::infinity();
+    double majorRowEnd = -std::numeric_limits<double>::infinity();
+
+    // The X axis counts candles, not seconds, so ticks are attached to candles whose start
+    // falls on a step boundary (counted back from the current period).
+    for (int i = _viewport->getFirstVisibleIndex(); i <= _viewport->getLastVisibleIndex(); ++i)
+    {
+        const int64_t age = currentPeriodStart - candles[i].timestamp;
+        if (age < 0 || age % minorStep != 0)
+            continue;
+
+        const double x = _viewport->indexToX(i);
+        if (x < 0 || x > width() - marginXRight)
+            continue;
+
+        const bool major = age % majorStep == 0;
+
+        // Vertical grid line through the price area plus a short tick under the axis line.
+        painter->setPen(major ? gridColor : minorGridColor);
+        painter->drawLine(QPointF(x, 0), QPointF(x, axisY));
+        painter->setPen(gridColor);
+        painter->drawLine(QPointF(x, axisY), QPointF(x, axisY + timeAxisTickLength));
+
+        // Major row: age from now ("-2m"). Minor row: offset from the next major tick to the
+        // right, i.e. -45s -30s -15s before each "-1m", "-2m", ...
+        QString text;
+        if (major)
+            text = age == 0 ? QStringLiteral("now") : QLatin1Char('-') + formatDuration(age);
+        else
+            text = QLatin1Char('-') + formatDuration(age % majorStep);
+
+        const double textWidth = metrics.horizontalAdvance(text);
+        const double left = x - textWidth / 2;
+        double& rowEnd = major ? majorRowEnd : minorRowEnd;
+        if (left < 0 || left + textWidth > width() || left < rowEnd + timeLabelGapPx)
+            continue;
+
+        painter->setPen(gridLabelsColor);
+        painter->drawText(QPointF(left, major ? majorBaseline : minorBaseline), text);
+        rowEnd = left + textWidth;
+    }
 }
 
 void CandlestickChartItem::drawPriceGrid(QPainter* painter) const
@@ -131,14 +292,17 @@ void CandlestickChartItem::drawPriceGrid(QPainter* painter) const
     // would accumulate floating-point error and could skip or duplicate the last level.
     const int levelsCount = static_cast<int>(std::lround((gridMax - gridMin) / step));
 
-    QFont font = painter->font();
-    font.setPixelSize(labelFontPixelSize);
-    painter->setFont(font);
+    // The outer levels (rounded beyond the visible range) can land outside the price area:
+    // skip those whose label would be cut at the top or that would cross the time axis.
+    const double topLimit = QFontMetricsF(painter->font()).ascent() + 2;
+    const double bottomLimit = height() - timeAxisHeight;
 
     for (int k = 0; k <= levelsCount; ++k)
     {
         const double level = gridMin + k * step;
         const double y = priceToY(level);
+        if (y < topLimit || y > bottomLimit)
+            continue;
 
         painter->setPen(gridColor);
         painter->drawLine(QPointF(1, y), QPointF(width() - 1, y));

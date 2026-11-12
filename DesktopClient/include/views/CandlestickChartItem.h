@@ -44,6 +44,7 @@ protected:
 private:
     double priceToY(double price) const;
     void drawPriceGrid(QPainter* painter) const;
+    void drawTimeAxis(QPainter* painter) const;
     void drawCandles(QPainter* painter) const;
 
     // QPointer becomes nullptr automatically if the model is destroyed before this item.
