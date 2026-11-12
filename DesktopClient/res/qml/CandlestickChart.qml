@@ -26,7 +26,11 @@ Item {
             var marginXRight = 50
 
             function priceToY(price) {
-                return marginYTop + (candleChartDataModel.maxPrice - price) * (parent.height - marginYBottom - marginYTop) / (candleChartDataModel.maxPrice - candleChartDataModel.minPrice)
+                var priceRange = candleChartDataModel.maxPrice - candleChartDataModel.minPrice
+                var drawHeight = parent.height - marginYBottom - marginYTop
+                if (priceRange <= 0) // edge case: open == high == low == close
+                    return marginYTop + drawHeight / 2 // center the price
+                return marginYTop + (candleChartDataModel.maxPrice - price) * drawHeight / priceRange
             }
 
             function niceStep(minValue, maxValue, targetSteps) {

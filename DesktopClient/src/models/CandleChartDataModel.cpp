@@ -88,10 +88,18 @@ void CandleChartDataModel::updateLastPrice(double price)
     lastCandle.high = std::max(lastCandle.high, price);
     lastCandle.low = std::min(lastCandle.low, price);
 
-    updateMaxPrice(price);
-    updateMinPrice(price);
+    // Emit the NOTIFY signals like addCandle does, so any QML binding on
+    // minPrice/maxPrice re-evaluates (not only the repaint triggered by candleChanged).
+    const bool minPriceChange = updateMinPrice(price);
+    const bool maxPriceChange = updateMaxPrice(price);
 
     emit candleChanged(_candles.count() - 1);
+
+    if (minPriceChange)
+        emit minPriceChanged();
+
+    if (maxPriceChange)
+        emit maxPriceChanged();
 }
 
 QVariantMap CandleChartDataModel::getCandle(int index) const
