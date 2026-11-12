@@ -28,15 +28,7 @@ public:
     void updateLastPrice(double);
 
     Q_INVOKABLE QVariantMap getCandle(int index) const;
-    
-signals:
 
-    void candleChanged(int index);
-    void minPriceChanged();
-    void maxPriceChanged();
-    void countChanged();
-
-private:
     struct CandlestickData
     {
         int64_t timestamp = 0;
@@ -47,6 +39,19 @@ private:
 
         QVariantMap toQVariantMap() const;
     };
+
+    // Direct read-only access for C++ consumers (e.g. ChartViewport), avoiding the
+    // QVariantMap conversion that getCandle() does for QML.
+    const QVector<CandlestickData>& candles() const;
+
+signals:
+
+    void candleChanged(int index);
+    void minPriceChanged();
+    void maxPriceChanged();
+    void countChanged();
+
+private:
     double _minPrice;
     double _maxPrice;
     QVector<CandlestickData> _candles;

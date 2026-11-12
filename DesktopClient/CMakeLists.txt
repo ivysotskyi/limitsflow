@@ -6,12 +6,14 @@ set(DESKTOP_SOURCES
     src/main.cpp
         src/RESTApiConnection.cpp
         src/models/CandleChartDataModel.cpp
+        src/models/ChartViewport.cpp
         src/models/MarketDataModel.cpp
 )
 
 set(DESKTOP_HEADERS
         include/RESTApiConnection.h
         include/models/CandleChartDataModel.h
+        include/models/ChartViewport.h
         include/models/MarketDataModel.h
 )
 

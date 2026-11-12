@@ -102,6 +102,11 @@ void CandleChartDataModel::updateLastPrice(double price)
         emit maxPriceChanged();
 }
 
+const QVector<CandleChartDataModel::CandlestickData>& CandleChartDataModel::candles() const
+{
+    return _candles;
+}
+
 QVariantMap CandleChartDataModel::getCandle(int index) const
 {
     if (index < 0 || index >= _candles.size())

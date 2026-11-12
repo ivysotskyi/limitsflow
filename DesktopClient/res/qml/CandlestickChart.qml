@@ -5,6 +5,17 @@ Item {
     Canvas {
         anchors.fill: parent
         id:mainChart
+
+        // Space on the right reserved for price labels; candles end left of it.
+        readonly property int marginXRight: 50
+
+        // The viewport needs the plot width to know how many bars fit on screen.
+        Binding {
+            target: chartViewport
+            property: "width"
+            value: mainChart.width - mainChart.marginXRight
+        }
+
         onPaint: {
 
             const ctx = getContext("2d")
@@ -19,18 +30,20 @@ Item {
 
             var bullishColor = "#2ecc71"
             var bearishColor = "#e74c3c"
-            var candleWidth = 20
             var horisontalCandleSpacing = 1
             var marginYTop = 20
             var marginYBottom = 20
-            var marginXRight = 50
+
+            // Y axis fits the candles on screen, not the whole history.
+            var minPrice = chartViewport.visibleMinPrice
+            var maxPrice = chartViewport.visibleMaxPrice
 
             function priceToY(price) {
-                var priceRange = candleChartDataModel.maxPrice - candleChartDataModel.minPrice
+                var priceRange = maxPrice - minPrice
                 var drawHeight = parent.height - marginYBottom - marginYTop
                 if (priceRange <= 0) // edge case: open == high == low == close
                     return marginYTop + drawHeight / 2 // center the price
-                return marginYTop + (candleChartDataModel.maxPrice - price) * drawHeight / priceRange
+                return marginYTop + (maxPrice - price) * drawHeight / priceRange
             }
 
             function niceStep(minValue, maxValue, targetSteps) {
@@ -91,20 +104,24 @@ Item {
                 ctx.fillRect(timeX,rectY,timeW,rectH)
             }
 
-            var gridStep = niceStep(candleChartDataModel.minPrice, candleChartDataModel.maxPrice, 10)
-            var gridMin = Math.floor(candleChartDataModel.minPrice / gridStep) * gridStep
-            var gridMax = Math.ceil(candleChartDataModel.maxPrice / gridStep) * gridStep
+            // nothing on screen: no grid either (avoids a lone "0.00" level)
+            if (chartViewport.lastVisibleIndex < chartViewport.firstVisibleIndex)
+                return
+
+            var gridStep = niceStep(minPrice, maxPrice, 10)
+            var gridMin = Math.floor(minPrice / gridStep) * gridStep
+            var gridMax = Math.ceil(maxPrice / gridStep) * gridStep
 
             for(var level = gridMin; level <= gridMax; level += gridStep)
                 drawPriceLevel(level)
 
-            // draw candles from the model
-            var candlesCount = candleChartDataModel.count
-            for(var i = 0; i < candlesCount; i++) {
+            // draw only the visible candles; x comes from the viewport (right-anchored)
+            var barSpacing = chartViewport.barSpacing
+            for(var i = chartViewport.firstVisibleIndex; i <= chartViewport.lastVisibleIndex; i++) {
                 var candle = candleChartDataModel.getCandle(i)
                 drawCandle(
-                    candleWidth*i,
-                    candleWidth - horisontalCandleSpacing,
+                    chartViewport.indexToX(i) - barSpacing / 2,
+                    barSpacing - horisontalCandleSpacing,
                     priceToY(candle.open),
                     priceToY(candle.close),
                     priceToY(candle.high),
@@ -116,17 +133,11 @@ Item {
 
     Connections
     {
-        target: candleChartDataModel
+        // The viewport recalculates on every model change and on resize,
+        // so it is the only signal the chart needs to repaint.
+        target: chartViewport
 
-        function onCandleChanged(index) {
-            mainChart.requestPaint()
-        }
-
-        function onMinPriceChanged(index) {
-            mainChart.requestPaint()
-        }
-
-        function onMaxPriceChanged(index) {
+        function onViewportChanged() {
             mainChart.requestPaint()
         }
     }

@@ -1,0 +1,72 @@
+#pragma once
+
+#include <QObject>
+
+class CandleChartDataModel;
+
+// Describes which part of the candle history is on screen and the price range of that part.
+//
+// Trading charts use the bar *index* as the X axis, not time, so periods without trades
+// (nights, weekends, quiet minutes) take no space. The view then needs only two numbers:
+//  - barSpacing:  pixels per bar. Zoom changes only this.
+//  - rightOffset: distance in bars between the last candle and the right edge. Pan changes
+//                 only this. 0 pins the newest candle to the right edge ("follow mode"),
+//                 negative means the user scrolled back into history, positive leaves
+//                 empty space on the right.
+// Everything else (visible index range, visible min/max price) is derived from them.
+class ChartViewport : public QObject
+{
+    Q_OBJECT
+
+    // One NOTIFY signal for all properties: they change together and the chart
+    // repaints as a whole anyway.
+    Q_PROPERTY(double width READ getWidth WRITE setWidth NOTIFY viewportChanged)
+    Q_PROPERTY(double barSpacing READ getBarSpacing WRITE setBarSpacing NOTIFY viewportChanged)
+    Q_PROPERTY(double rightOffset READ getRightOffset WRITE setRightOffset NOTIFY viewportChanged)
+    Q_PROPERTY(int firstVisibleIndex READ getFirstVisibleIndex NOTIFY viewportChanged)
+    Q_PROPERTY(int lastVisibleIndex READ getLastVisibleIndex NOTIFY viewportChanged)
+    Q_PROPERTY(double visibleMinPrice READ getVisibleMinPrice NOTIFY viewportChanged)
+    Q_PROPERTY(double visibleMaxPrice READ getVisibleMaxPrice NOTIFY viewportChanged)
+
+public:
+    static constexpr double defaultBarSpacing = 20.0;
+
+    explicit ChartViewport(const CandleChartDataModel& model, QObject* parent = nullptr);
+
+    double getWidth() const;
+    void setWidth(double width);
+    double getBarSpacing() const;
+    void setBarSpacing(double barSpacing);
+    double getRightOffset() const;
+    void setRightOffset(double rightOffset);
+
+    int getFirstVisibleIndex() const;
+    int getLastVisibleIndex() const;
+    double getVisibleMinPrice() const;
+    double getVisibleMaxPrice() const;
+
+    // X coordinate of the center of the candle with the given index.
+    Q_INVOKABLE double indexToX(int index) const;
+
+signals:
+    void viewportChanged();
+
+private:
+    void onCountChanged();
+    void recalculate();
+    // Fractional bar index that sits at the right edge of the chart.
+    double rightEdgeIndex() const;
+
+    const CandleChartDataModel& _model;
+    int _knownCount = 0;
+
+    double _width = 0;
+    double _barSpacing = defaultBarSpacing;
+    double _rightOffset = 0;
+
+    // Empty range by default: first > last.
+    int _firstVisibleIndex = 0;
+    int _lastVisibleIndex = -1;
+    double _visibleMinPrice = 0;
+    double _visibleMaxPrice = 0;
+};

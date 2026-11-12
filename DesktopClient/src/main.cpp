@@ -5,6 +5,7 @@
 
 #include "RESTApiConnection.h"
 #include "models/CandleChartDataModel.h"
+#include "models/ChartViewport.h"
 #include "models/MarketDataModel.h"
 
 int main(int argc, char *argv[])
@@ -36,6 +37,7 @@ int main(int argc, char *argv[])
 	});
 
     CandleChartDataModel candleChartDataModel;
+    ChartViewport chartViewport(candleChartDataModel);
 
     const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
     restApiConnection.startMarketDataPolling(marketDataModel, candleChartDataModel, timeIntervalMsec);
@@ -43,6 +45,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
     engine.rootContext()->setContextProperty("candleChartDataModel", &candleChartDataModel);
+    engine.rootContext()->setContextProperty("chartViewport", &chartViewport);
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;
