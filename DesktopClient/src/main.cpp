@@ -1,12 +1,13 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QSettings>
 
 #include "RESTApiConnection.h"
 #include "models/CandleChartDataModel.h"
-#include "models/ChartViewport.h"
 #include "models/MarketDataModel.h"
+#include "views/CandlestickChartItem.h"
 
 int main(int argc, char *argv[])
 {
@@ -37,15 +38,18 @@ int main(int argc, char *argv[])
 	});
 
     CandleChartDataModel candleChartDataModel;
-    ChartViewport chartViewport(candleChartDataModel);
 
     const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
     restApiConnection.startMarketDataPolling(marketDataModel, candleChartDataModel, timeIntervalMsec);
 
+    // Makes the C++ chart usable in QML as `import LimitsFlow 1.0` + `CandlestickChartItem { }`.
+    // Unlike a context property (one shared object), a registered type can be instantiated
+    // by QML any number of times, each with its own properties.
+    qmlRegisterType<CandlestickChartItem>("LimitsFlow", 1, 0, "CandlestickChartItem");
+
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);
     engine.rootContext()->setContextProperty("candleChartDataModel", &candleChartDataModel);
-    engine.rootContext()->setContextProperty("chartViewport", &chartViewport);
     engine.load(QUrl(QStringLiteral("qrc:/qml/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;

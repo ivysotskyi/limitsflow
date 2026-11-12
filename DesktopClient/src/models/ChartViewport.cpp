@@ -5,16 +5,44 @@
 #include <algorithm>
 #include <cmath>
 
-ChartViewport::ChartViewport(const CandleChartDataModel& model, QObject* parent)
+ChartViewport::ChartViewport(QObject* parent)
     : QObject(parent)
-    , _model(model)
-    , _knownCount(model.candlesCount())
 {
-    connect(&_model, &CandleChartDataModel::countChanged, this, &ChartViewport::onCountChanged);
-    // The last candle changes on every price update; its high/low can move the visible range.
-    connect(&_model, &CandleChartDataModel::candleChanged, this, &ChartViewport::recalculate);
+}
+
+void ChartViewport::setModel(const CandleChartDataModel* model)
+{
+    if (model == _model)
+        return;
+
+    // Stop listening to the old model, or its signals would still recalculate this viewport.
+    if (_model)
+        disconnect(_model, nullptr, this, nullptr);
+
+    _model = model;
+    _knownCount = candlesCount();
+
+    if (_model)
+    {
+        connect(_model, &CandleChartDataModel::countChanged, this, &ChartViewport::onCountChanged);
+        // The last candle changes on every price update; its high/low can move the visible range.
+        connect(_model, &CandleChartDataModel::candleChanged, this, &ChartViewport::recalculate);
+        // If the model is destroyed first (e.g. at shutdown), drop the dangling pointer.
+        connect(_model, &QObject::destroyed, this, [this]()
+                { setModel(nullptr); });
+    }
 
     recalculate();
+}
+
+const CandleChartDataModel* ChartViewport::getModel() const
+{
+    return _model;
+}
+
+int ChartViewport::candlesCount() const
+{
+    return _model ? _model->candlesCount() : 0;
 }
 
 double ChartViewport::getWidth() const
@@ -81,7 +109,7 @@ double ChartViewport::getVisibleMaxPrice() const
 
 double ChartViewport::rightEdgeIndex() const
 {
-    return _model.candlesCount() - 1 + _rightOffset;
+    return candlesCount() - 1 + _rightOffset;
 }
 
 double ChartViewport::indexToX(int index) const
@@ -93,7 +121,7 @@ double ChartViewport::indexToX(int index) const
 
 void ChartViewport::onCountChanged()
 {
-    const int count = _model.candlesCount();
+    const int count = candlesCount();
     const int added = count - _knownCount;
     _knownCount = count;
 
@@ -108,7 +136,7 @@ void ChartViewport::onCountChanged()
 
 void ChartViewport::recalculate()
 {
-    const int count = _model.candlesCount();
+    const int count = candlesCount();
 
     _firstVisibleIndex = 0;
     _lastVisibleIndex = -1;
@@ -130,7 +158,8 @@ void ChartViewport::recalculate()
 
         // Y axis auto-fits to the candles on screen only, not the whole history.
         // Otherwise one old spike would squash every visible candle into a thin line.
-        const auto& candles = _model.candles();
+        // count > 0 implies _model is set
+        const auto& candles = _model->candles();
         for (int i = _firstVisibleIndex; i <= _lastVisibleIndex; ++i)
         {
             const auto& candle = candles[i];

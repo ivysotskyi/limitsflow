@@ -31,7 +31,13 @@ class ChartViewport : public QObject
 public:
     static constexpr double defaultBarSpacing = 20.0;
 
-    explicit ChartViewport(const CandleChartDataModel& model, QObject* parent = nullptr);
+    explicit ChartViewport(QObject* parent = nullptr);
+
+    // The model is set after construction because the owning chart item is created by
+    // QML with a default constructor and gets its model later as a property.
+    // nullptr is allowed and means "no data".
+    void setModel(const CandleChartDataModel* model);
+    const CandleChartDataModel* getModel() const;
 
     double getWidth() const;
     void setWidth(double width);
@@ -54,10 +60,11 @@ signals:
 private:
     void onCountChanged();
     void recalculate();
+    int candlesCount() const;
     // Fractional bar index that sits at the right edge of the chart.
     double rightEdgeIndex() const;
 
-    const CandleChartDataModel& _model;
+    const CandleChartDataModel* _model = nullptr;
     int _knownCount = 0;
 
     double _width = 0;
