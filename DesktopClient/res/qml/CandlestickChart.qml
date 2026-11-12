@@ -11,9 +11,91 @@ Item {
     readonly property real zoomPerWheelNotch: 1.2
     readonly property real wheelNotchAngle: 120
 
+    // Same look as the header of Panel.qml.
+    readonly property int toolbarHeight: 26
+    readonly property color borderColor: "#444444"
+    property Gradient headerGradient: Gradient {
+        GradientStop { position: 0.1; color: "#333333" }
+        GradientStop { position: 0.9; color: "#222222" }
+    }
+    property Gradient hoveredGradient: Gradient {
+        GradientStop { position: 0.1; color: "#3b3b3b" }
+        GradientStop { position: 0.9; color: "#2a2a2a" }
+    }
+    property Gradient selectedGradient: Gradient {
+        GradientStop { position: 0.1; color: "#4a4a4a" }
+        GradientStop { position: 0.9; color: "#363636" }
+    }
+
+    // Timeframe selector above the chart, styled like a Panel header.
+    // The list and the selected value come from the model; QML only shows them.
+    Rectangle {
+        id: toolbar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: toolbarHeight
+        gradient: headerGradient
+        border.color: borderColor
+        border.width: 1
+
+        // Symbol name on the left, like the Panel title.
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: candleChartDataModel.symbol
+            color: "#bbbbbb"
+            font.bold: true
+        }
+
+        // Timeframe buttons on the right.
+        Row {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            // -1: neighbouring cells share one border line instead of drawing two.
+            spacing: -1
+
+            Repeater {
+                model: candleChartDataModel.supportedTimeframes
+
+                Rectangle {
+                    readonly property bool selected: modelData.seconds === candleChartDataModel.timeframeSec
+
+                    width: Math.max(40, label.implicitWidth + 16)
+                    height: toolbar.height
+                    gradient: selected ? selectedGradient
+                                       : (mouseArea.containsMouse ? hoveredGradient : headerGradient)
+                    border.color: borderColor
+                    border.width: 1
+
+                    Text {
+                        id: label
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        color: parent.selected ? "#ecf0f1" : "#bbbbbb"
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: mouseArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: candleChartDataModel.timeframeSec = modelData.seconds
+                    }
+                }
+            }
+        }
+    }
+
     CandlestickChartItem {
         id: chart
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: toolbar.bottom
+        anchors.bottom: parent.bottom
         model: candleChartDataModel
 
         // Pointer handlers only report gestures; with target: null they don't move or

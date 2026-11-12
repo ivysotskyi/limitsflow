@@ -26,10 +26,15 @@ int main(int argc, char *argv[])
     settings.setValue("network/ip", "127.0.0.1");
     settings.setValue("network/port", 33912);
     settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 200);
+    settings.setValue("market/symbol", "BTCUSD");
+
+    // One source for the symbol: the REST connection requests its data, the chart shows its name.
+    const QString symbol = settings.value("market/symbol").toString();
 
     RESTApiConnection restApiConnection(
         settings.value("network/ip").toString(),
-		settings.value("network/port").toInt());
+		settings.value("network/port").toInt(),
+        symbol);
 
 
     MarketDataModel marketDataModel;
@@ -38,6 +43,7 @@ int main(int argc, char *argv[])
 	});
 
     CandleChartDataModel candleChartDataModel;
+    candleChartDataModel.setSymbol(symbol);
 
     const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
     restApiConnection.startMarketDataPolling(marketDataModel, candleChartDataModel, timeIntervalMsec);

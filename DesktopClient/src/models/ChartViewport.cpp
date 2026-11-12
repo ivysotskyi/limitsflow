@@ -27,6 +27,9 @@ void ChartViewport::setModel(const CandleChartDataModel* model)
         connect(_model, &CandleChartDataModel::countChanged, this, &ChartViewport::onCountChanged);
         // The last candle changes on every price update; its high/low can move the visible range.
         connect(_model, &CandleChartDataModel::candleChanged, this, &ChartViewport::recalculate);
+        // New data set (e.g. timeframe switch): the old scroll position and zoom meant
+        // nothing for it, start again in follow mode.
+        connect(_model, &CandleChartDataModel::candlesReset, this, &ChartViewport::onCandlesReset);
         // If the model is destroyed first (e.g. at shutdown), drop the dangling pointer.
         connect(_model, &QObject::destroyed, this, [this]()
                 { setModel(nullptr); });
@@ -175,6 +178,13 @@ void ChartViewport::clampRightOffset()
     const double maxOffset = _width > 0 ? _width / _barSpacing * maxEmptyRightFraction : 0;
 
     _rightOffset = std::clamp(_rightOffset, minOffset, std::max(minOffset, maxOffset));
+}
+
+void ChartViewport::onCandlesReset()
+{
+    // The count changed by replacement, not by appending: nothing to shift.
+    _knownCount = candlesCount();
+    resetView();
 }
 
 void ChartViewport::onCountChanged()

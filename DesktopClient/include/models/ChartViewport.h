@@ -79,6 +79,7 @@ signals:
 
 private:
     void onCountChanged();
+    void onCandlesReset();
     void recalculate();
     void clampRightOffset();
     int candlesCount() const;
