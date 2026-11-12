@@ -30,6 +30,14 @@ class ChartViewport : public QObject
 
 public:
     static constexpr double defaultBarSpacing = 20.0;
+    // Zoom limits. Below ~2px a candle is just a vertical line; above ~100px only a handful
+    // of candles fit on screen.
+    static constexpr double minBarSpacing = 2.0;
+    static constexpr double maxBarSpacing = 100.0;
+    // Pan limits: never scroll so far into history that fewer than this many candles remain,
+    // and leave at most this fraction of the width empty on the right.
+    static constexpr int minVisibleBars = 5;
+    static constexpr double maxEmptyRightFraction = 0.5;
 
     explicit ChartViewport(QObject* parent = nullptr);
 
@@ -54,12 +62,25 @@ public:
     // X coordinate of the center of the candle with the given index.
     Q_INVOKABLE double indexToX(int index) const;
 
+    // Navigation, called from QML input handlers. QML turns input into intent
+    // ("zoom 1.2x at x"); the math lives here.
+
+    // Multiplies barSpacing by factor (> 1 zooms in). In follow mode the right edge stays
+    // fixed so live candles keep coming in; when scrolled back into history the candle under
+    // x stays under x.
+    Q_INVOKABLE void zoomAt(double x, double factor);
+    // Drag by dx pixels: positive dx (drag to the right) reveals older candles.
+    Q_INVOKABLE void panByPixels(double dx);
+    // Back to the newest candle at the right edge with the default zoom.
+    Q_INVOKABLE void resetView();
+
 signals:
     void viewportChanged();
 
 private:
     void onCountChanged();
     void recalculate();
+    void clampRightOffset();
     int candlesCount() const;
     // Fractional bar index that sits at the right edge of the chart.
     double rightEdgeIndex() const;

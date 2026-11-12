@@ -66,7 +66,8 @@ double ChartViewport::getBarSpacing() const
 
 void ChartViewport::setBarSpacing(double barSpacing)
 {
-    if (barSpacing <= 0 || barSpacing == _barSpacing)
+    barSpacing = std::clamp(barSpacing, minBarSpacing, maxBarSpacing);
+    if (barSpacing == _barSpacing)
         return;
 
     _barSpacing = barSpacing;
@@ -119,6 +120,63 @@ double ChartViewport::indexToX(int index) const
     return _width - (rightEdgeIndex() - index + 0.5) * _barSpacing;
 }
 
+void ChartViewport::zoomAt(double x, double factor)
+{
+    if (factor <= 0 || _width <= 0)
+        return;
+
+    const double newSpacing = std::clamp(_barSpacing * factor, minBarSpacing, maxBarSpacing);
+    if (newSpacing == _barSpacing)
+        return;
+
+    // Follow mode: keep rightOffset as is, so the newest candle stays at the right edge
+    // and the chart keeps scrolling with live data.
+    if (_rightOffset >= 0)
+    {
+        _barSpacing = newSpacing;
+        recalculate();
+        return;
+    }
+
+    // Scrolled back: keep the candle under the cursor where it is.
+    // Inverting indexToX gives the fractional bar index under x:
+    //   x = width - (r - i + 0.5) * spacing   =>   i = r + 0.5 - (width - x) / spacing
+    // With the new spacing, solve for the r that puts the same i under the same x.
+    x = std::clamp(x, 0.0, _width);
+    const double anchorIndex = rightEdgeIndex() + 0.5 - (_width - x) / _barSpacing;
+    _barSpacing = newSpacing;
+    const double newRightEdgeIndex = anchorIndex - 0.5 + (_width - x) / _barSpacing;
+    _rightOffset = newRightEdgeIndex - (candlesCount() - 1);
+    recalculate();
+}
+
+void ChartViewport::panByPixels(double dx)
+{
+    // Content follows the mouse: dragging right moves candles right, so the right edge
+    // shows an older bar, i.e. rightOffset decreases.
+    setRightOffset(_rightOffset - dx / _barSpacing);
+}
+
+void ChartViewport::resetView()
+{
+    _barSpacing = defaultBarSpacing;
+    _rightOffset = 0;
+    recalculate();
+}
+
+void ChartViewport::clampRightOffset()
+{
+    // Into history: rightEdgeIndex >= (bars to keep) - 1. With fewer candles than
+    // minVisibleBars this is 0, i.e. no scrolling back at all.
+    const int count = candlesCount();
+    const double minOffset = std::min(count, minVisibleBars) - count;
+
+    // Into the future: at most maxEmptyRightFraction of the screen left empty.
+    const double maxOffset = _width > 0 ? _width / _barSpacing * maxEmptyRightFraction : 0;
+
+    _rightOffset = std::clamp(_rightOffset, minOffset, std::max(minOffset, maxOffset));
+}
+
 void ChartViewport::onCountChanged()
 {
     const int count = candlesCount();
@@ -137,6 +195,10 @@ void ChartViewport::onCountChanged()
 void ChartViewport::recalculate()
 {
     const int count = candlesCount();
+
+    // Every change (pan, zoom, resize, new data) passes through here, so this is the single
+    // place that keeps rightOffset inside the allowed range.
+    clampRightOffset();
 
     _firstVisibleIndex = 0;
     _lastVisibleIndex = -1;
