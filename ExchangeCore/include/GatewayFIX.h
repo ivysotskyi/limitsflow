@@ -1,14 +1,14 @@
 #pragma once
 
-#include "ITickersStorage.h"
-
 #include <memory>
 #include <string>
+
+class TickersStorage;
 
 class GatewayFIX
 {
 public:
-    GatewayFIX(ITickersStorage& tickersStorage, std::string fixConfigFile);
+    GatewayFIX(TickersStorage& tickersStorage, std::string fixConfigFile);
     ~GatewayFIX();
 
     GatewayFIX(const GatewayFIX&) = delete;

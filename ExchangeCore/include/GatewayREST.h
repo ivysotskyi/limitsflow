@@ -1,13 +1,13 @@
 #pragma once
 
-#include "ITickersStorage.h"
-
 #include <memory>
+
+class TickersStorage;
 
 class GatewayREST
 {
 public:
-	GatewayREST(ITickersStorage& tickersStorage);
+	GatewayREST(TickersStorage& tickersStorage);
 	~GatewayREST();
 
 	GatewayREST(const GatewayREST&) = delete;

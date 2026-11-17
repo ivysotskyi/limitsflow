@@ -24,7 +24,6 @@ set(SOURCES_LIB
     src/Trade.cpp
 )
 set(HEADERS_LIB
-    include/ITickersStorage.h
     include/GatewayFIX.h
     include/GatewayREST.h
     include/Order.h

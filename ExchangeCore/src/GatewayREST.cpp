@@ -1,13 +1,14 @@
 #include "GatewayREST.h"
 #include "TickerContext.h"
 #include "TickerEngine.h"
+#include "TickersStorage.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
 struct GatewayREST::Impl
 {
-    Impl(ITickersStorage& tickersStorage)
+    Impl(TickersStorage& tickersStorage)
         : tickers(tickersStorage)
     {
     }
@@ -17,10 +18,10 @@ struct GatewayREST::Impl
     }
 
 	httplib::Server server;
-    ITickersStorage& tickers;
+    TickersStorage& tickers;
 };
 
-GatewayREST::GatewayREST(ITickersStorage& tickersStorage)
+GatewayREST::GatewayREST(TickersStorage& tickersStorage)
 	: _pImpl(std::make_unique<Impl>(tickersStorage))
 {
 }
