@@ -17,7 +17,7 @@ void OrdersMatcher::submit(const Order& order)
 
 			if (order.type == OrderType::Limit && (_asks.empty() || order.price < itBestPrice->first))
 			{   // buy order is below the market -> add remaining quantity to orders book.
-				_bids[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type);
+				_bids[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type, order.baseWalletId, order.quoteWalletId);
 				break;
 			}
 			else if (order.type == OrderType::Market && _asks.empty())
@@ -31,7 +31,7 @@ void OrdersMatcher::submit(const Order& order)
 			if (remainingQuantity >= maker.quantity)
 			{
 				//fully complete maker order
-				Trade trade{ maker.id, order.id, maker.quantity, maker.price };
+				Trade trade{ maker.id, order.id, maker.quantity, maker.price, maker.baseWalletId, maker.quoteWalletId, order.baseWalletId, order.quoteWalletId };
 				remainingQuantity -= maker.quantity;
 
 				bestPriceQueue.pop_front();
@@ -44,7 +44,7 @@ void OrdersMatcher::submit(const Order& order)
 			else
 			{
 				//fully complete taker order
-				Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
+				Trade trade{ maker.id, order.id, remainingQuantity, maker.price, maker.baseWalletId, maker.quoteWalletId, order.baseWalletId, order.quoteWalletId };
 				maker.quantity -= remainingQuantity;
 				remainingQuantity = 0;
 
@@ -62,7 +62,7 @@ void OrdersMatcher::submit(const Order& order)
 
 			if (order.type == OrderType::Limit && (_bids.empty() || order.price > itBestPrice->first))
 			{   // sell order is above the market -> add remaining quantity to orders book.
-				_asks[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type);
+				_asks[order.price].emplace_back(order.id, order.price, remainingQuantity, order.side, order.type, order.baseWalletId, order.quoteWalletId);
 				break;
 			}
 			else if (order.type == OrderType::Market && _bids.empty())
@@ -77,7 +77,7 @@ void OrdersMatcher::submit(const Order& order)
 			{
 				// complets the maker order fully
 
-				Trade trade{ maker.id, order.id, maker.quantity, maker.price };
+				Trade trade{ maker.id, order.id, maker.quantity, maker.price, maker.baseWalletId, maker.quoteWalletId, order.baseWalletId, order.quoteWalletId };
 
 				remainingQuantity -= maker.quantity;
 				bestPriceQueue.pop_front();
@@ -91,7 +91,7 @@ void OrdersMatcher::submit(const Order& order)
 			{
 				// partially completes the maker order
 
-				Trade trade{ maker.id, order.id, remainingQuantity, maker.price };
+				Trade trade{ maker.id, order.id, remainingQuantity, maker.price, maker.baseWalletId, maker.quoteWalletId, order.baseWalletId, order.quoteWalletId };
 
 				maker.quantity -= remainingQuantity;
 				remainingQuantity = 0;

@@ -9,7 +9,7 @@ class TickerEngine;
 struct TickerContext
 {
     TickerContext();
-    TickerContext(int64_t priceScale_, int64_t quantityScale_);
+    TickerContext(uint32_t baseAssetId_, uint32_t quoteAssetId_, int64_t priceScale_, int64_t quantityScale_);
     TickerContext(const TickerContext&) = delete;
     TickerContext& operator=(const TickerContext&) = delete;
     TickerContext(TickerContext&&) = default;
@@ -21,6 +21,11 @@ struct TickerContext
     double getTickSize() const;
 
     double getLotStep() const;
+
+    //ids of assets in AssetsStorage (0 = no asset).
+    //buying the ticker gives base asset and pays quote asset (BTCUSD: base BTC, quote USD)
+    uint32_t baseAssetId = 0;
+    uint32_t quoteAssetId = 0;
 
     //unique_ptr, because internal atomics are non-copiable, non-movable
     std::unique_ptr<TickerEngine> tickerEngine;

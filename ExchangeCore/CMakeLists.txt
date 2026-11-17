@@ -14,6 +14,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/out)
 #############################
 #    core library           #
 set(SOURCES_LIB
+    src/AssetsStorage.cpp
     src/GatewayFIX.cpp
     src/GatewayREST.cpp
     src/OrdersMatcher.cpp
@@ -22,8 +23,11 @@ set(SOURCES_LIB
     src/TickerEngine.cpp
     src/TickersStorage.cpp
     src/Trade.cpp
+    src/WalletsStorage.cpp
 )
 set(HEADERS_LIB
+    include/Asset.h
+    include/AssetsStorage.h
     include/ITickersStorage.h
     include/GatewayFIX.h
     include/GatewayREST.h
@@ -37,6 +41,8 @@ set(HEADERS_LIB
     include/TickerEngine.h
     include/TickersStorage.h
     include/Trade.h
+    include/Wallet.h
+    include/WalletsStorage.h
 )
 add_library(ExchangeCoreLib ${SOURCES_LIB} ${HEADERS_LIB})
 target_include_directories(ExchangeCoreLib PUBLIC include)
@@ -75,13 +81,16 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+    tests/TestAssetsStorage.cpp
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
     tests/TestPriceIndexTracker.cpp
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
+    tests/TestTickerEngineWallets.cpp
     tests/TestIntrusiveOrdersPool.cpp
+    tests/TestWalletsStorage.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)

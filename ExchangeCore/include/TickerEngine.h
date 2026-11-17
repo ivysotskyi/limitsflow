@@ -5,8 +5,22 @@
 #include "SpscRingBuffer.h"
 #include "Order.h"
 #include "OrdersMatcher.h"
+#include "WalletsStorage.h"
 
 const uint32_t kOrderRingSize = 1024;
+
+// what TickerEngine needs to know to lock and exchange the assets of its ticker
+struct TickerWalletsConfig
+{
+    // nullptr - wallets are not used, the engine only matches orders
+    WalletsStorage* wallets = nullptr;
+    uint32_t baseAssetId = 0;
+    uint32_t quoteAssetId = 0;
+    int64_t baseAssetScale = 1;
+    int64_t quoteAssetScale = 1;
+    int64_t priceScale = 1;
+    int64_t quantityScale = 1;
+};
 
 // responsibilities of this class:
 // run a separate thead with a matcher (for a separate ticker, initialized externally)
@@ -16,6 +30,12 @@ class TickerEngine
 {
 public:
     TickerEngine();
+
+    // must be called before start()
+    void useWallets(const TickerWalletsConfig& config)
+    {
+        _walletsConfig = config;
+    }
 
     void start()
     {
@@ -48,6 +68,23 @@ private:
     void run();
 
     void onTrade(const Trade& t);
+
+    // quantity and price of an order are in lots and ticks, balances of wallets are in smallest units of assets
+    int64_t toBaseAmount(int64_t quantity) const;
+    int64_t toQuoteAmount(int64_t price, int64_t quantity) const;
+
+    // returns false if the order has to be rejected
+    bool lockOrderFunds(const Order& order);
+    void releaseMarketOrderFunds(const Order& order);
+    void settleTrade(const Trade& t);
+
+    TickerWalletsConfig _walletsConfig;
+
+    // state of the order being executed. Touched only by the thread of this engine
+    const Order* _taker = nullptr;
+    // what a market order still holds in its wallets
+    int64_t _marketHeldBase = 0;
+    int64_t _marketHeldQuote = 0;
 
     //later - have ring of pointers to Orders. And pool of orders,
     //allocated statically (to avoid copying Order structure when pushing to ring)

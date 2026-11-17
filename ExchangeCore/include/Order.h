@@ -21,6 +21,10 @@ struct Order
 	int64_t quantity = 0;
 	OrderSide side = OrderSide::Buy;
 	OrderType type = OrderType::Limit;
+
+	// the pair of wallets this order trades with (Wallet::id)
+	uint64_t baseWalletId = 0;
+	uint64_t quoteWalletId = 0;
 };
 
 
