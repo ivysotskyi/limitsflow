@@ -18,7 +18,7 @@
 struct GatewayFIX::Impl final : public FIX::Application
 {
 
-    Impl(ITickersStorage& tickersStorage, std::string fixConfigFile)
+    Impl(TickersStorage& tickersStorage, std::string fixConfigFile)
         : tickers(tickersStorage)
         , settings(std::move(fixConfigFile))
     {
@@ -32,7 +32,7 @@ struct GatewayFIX::Impl final : public FIX::Application
 
     void stop();
 
-    ITickersStorage& tickers;
+    TickersStorage& tickers;
     FIX::SessionSettings settings;
     FIX::FileStoreFactory storeFactory = FIX::FileStoreFactory(settings);
     FIX::FileLogFactory logFactory = FIX::FileLogFactory(settings);
@@ -73,7 +73,7 @@ struct GatewayFIX::Impl final : public FIX::Application
     }
 };
 
-GatewayFIX::GatewayFIX(ITickersStorage& tickersStorage, std::string fixConfigFile)
+GatewayFIX::GatewayFIX(TickersStorage& tickersStorage, std::string fixConfigFile)
     : _impl(std::make_unique<Impl>(tickersStorage, std::move(fixConfigFile)))
 {
 }

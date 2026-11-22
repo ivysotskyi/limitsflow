@@ -32,9 +32,9 @@ public:
         }
     }
 
-    SpscRingBuffer<Order, kOrderRingSize>& getRing()
+    bool submit(const Order& order)
     {
-        return _orderRing;
+        return _orderRing.push(order);
     }
 
     //not sure this API should be part of this class

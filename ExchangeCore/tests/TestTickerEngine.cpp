@@ -26,8 +26,8 @@ namespace TestTickerEngine
         Order order1{ 1, 100, 5, OrderSide::Buy, OrderType::Limit };
         Order order2{ 2, 0, 1, OrderSide::Sell, OrderType::Market };
 
-        engine.getRing().push(order1);
-        engine.getRing().push(order2);
+        engine.submit(order1);
+        engine.submit(order2);
 
         //we don't expect the matching engine to read the order, execute it and update the last traded price immidiately
         std::this_thread::sleep_for(std::chrono::microseconds(1000));
