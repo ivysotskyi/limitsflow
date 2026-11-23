@@ -24,10 +24,10 @@ int main()
 
     tickers.startAll();
 
-    GatewayFIX fix(tickers, "config/fix/acceptor.ini");
+    GatewayFIX fix(tickers, orderIds, "config/fix/acceptor.ini");
     fix.start(); // async (returns control to this thread)
 
-    GatewayREST rest(tickers);
+    GatewayREST rest(tickers, orderIds);
     rest.start(33912); // synchronous (blocks thread)
 
     tickers.stopAll();

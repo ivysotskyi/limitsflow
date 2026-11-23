@@ -2,14 +2,16 @@
 #include "TickerContext.h"
 #include "TickerEngine.h"
 #include "TickersStorage.h"
+#include "IDGenerator.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
 struct GatewayREST::Impl
 {
-    Impl(TickersStorage& tickersStorage)
+    Impl(TickersStorage& tickersStorage, IDGenerator& ids)
         : tickers(tickersStorage)
+        , orderIds(ids)
     {
     }
 
@@ -19,10 +21,11 @@ struct GatewayREST::Impl
 
 	httplib::Server server;
     TickersStorage& tickers;
+    IDGenerator& orderIds;
 };
 
-GatewayREST::GatewayREST(TickersStorage& tickersStorage)
-	: _pImpl(std::make_unique<Impl>(tickersStorage))
+GatewayREST::GatewayREST(TickersStorage& tickersStorage, IDGenerator& orderIds)
+	: _pImpl(std::make_unique<Impl>(tickersStorage, orderIds))
 {
 }
 
@@ -113,9 +116,7 @@ void GatewayREST::start(int port)
     _pImpl->server.Get("/order",
         [this](const httplib::Request& req, httplib::Response& res)
         {
-            static int orderId = 0;
             Order order;
-            order.id = orderId++;
 
             nlohmann::json response;
 
@@ -214,6 +215,9 @@ void GatewayREST::start(int port)
                     }
 
                     // TODO: validate price and quantity with tick size and lot step of this symbol
+
+                    // ID is taken only after validation, so rejected requests don't consume one
+                    order.id = _pImpl->orderIds.next();
 
                     //here we push (copy) an order into a ring internal memory, that's why
                     //we don't care that stack order object is destroyed once we out of this lambda

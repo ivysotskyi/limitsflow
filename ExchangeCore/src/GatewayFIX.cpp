@@ -1,4 +1,5 @@
 #include "GatewayFIX.h"
+#include "IDGenerator.h"
 
 #include <quickfix/Application.h>
 #include <quickfix/Session.h>
@@ -18,8 +19,9 @@
 struct GatewayFIX::Impl final : public FIX::Application
 {
 
-    Impl(TickersStorage& tickersStorage, std::string fixConfigFile)
+    Impl(TickersStorage& tickersStorage, IDGenerator& ids, std::string fixConfigFile)
         : tickers(tickersStorage)
+        , orderIds(ids)
         , settings(std::move(fixConfigFile))
     {
     }
@@ -33,6 +35,7 @@ struct GatewayFIX::Impl final : public FIX::Application
     void stop();
 
     TickersStorage& tickers;
+    IDGenerator& orderIds; // used when NewOrderSingle handling is added
     FIX::SessionSettings settings;
     FIX::FileStoreFactory storeFactory = FIX::FileStoreFactory(settings);
     FIX::FileLogFactory logFactory = FIX::FileLogFactory(settings);
@@ -73,8 +76,8 @@ struct GatewayFIX::Impl final : public FIX::Application
     }
 };
 
-GatewayFIX::GatewayFIX(TickersStorage& tickersStorage, std::string fixConfigFile)
-    : _impl(std::make_unique<Impl>(tickersStorage, std::move(fixConfigFile)))
+GatewayFIX::GatewayFIX(TickersStorage& tickersStorage, IDGenerator& orderIds, std::string fixConfigFile)
+    : _impl(std::make_unique<Impl>(tickersStorage, orderIds, std::move(fixConfigFile)))
 {
 }
 
