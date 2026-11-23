@@ -79,6 +79,7 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+    tests/TestGatewayREST.cpp
     tests/TestIDGenerator.cpp
     tests/TestIntrusiveOrdersPool.cpp
     tests/TestOrdersMatcher.cpp
@@ -91,6 +92,8 @@ set(SOURCESTESTS
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
+# REST tests start a real server and use httplib::Client
+target_include_directories(ExchangeCoreTests PRIVATE ../external/cpp-httplib)
 
 # integrate GTest framework
 target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest GTest::gmock)

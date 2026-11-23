@@ -57,4 +57,27 @@ namespace TestTickerEngine
 
         engine.stop();
     }
+
+    // A second start() must not replace a running thread (that would call std::terminate).
+    TEST(TickerEngineTest, StartTwice_Stop_NoTerminate)
+    {
+        TickerEngine engine;
+
+        engine.start();
+        engine.start();
+        engine.stop();
+
+        SUCCEED();
+    }
+
+    // Destroying a running engine must stop its thread instead of terminating the process.
+    TEST(TickerEngineTest, DestroyWhileRunning_StopsThread)
+    {
+        {
+            TickerEngine engine;
+            engine.start();
+        }
+
+        SUCCEED();
+    }
 }

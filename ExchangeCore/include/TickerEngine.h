@@ -25,8 +25,14 @@ class TickerEngine
 public:
     TickerEngine();
 
+    // A std::thread that is still joinable cannot be assigned to again:
+    // doing so calls std::terminate. So a second start() must do nothing.
     void start()
     {
+        if (_thread.joinable())
+        {
+            return;
+        }
         _running = true;
         _thread = std::thread(&TickerEngine::run, this);
     }
@@ -38,6 +44,13 @@ public:
         {
             _thread.join();
         }
+    }
+
+    // Destroying a running engine must stop its thread first. Otherwise the joinable
+    // std::thread would call std::terminate when it is destroyed.
+    ~TickerEngine()
+    {
+        stop();
     }
 
     // slot must be the caller's own slot: only one thread may submit through a given slot
