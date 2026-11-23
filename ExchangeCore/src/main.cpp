@@ -3,6 +3,7 @@
 #include "GatewayFIX.h"
 #include "TickerContext.h"
 #include "TickersStorage.h"
+#include "IDGenerator.h"
 
 #include <thread>
 
@@ -11,6 +12,10 @@
 
 int main()
 {
+    // Starting ID for order numbering. Hard-coded for now; later it will be
+    // read from the backup file or database so IDs continue after a restart.
+    IDGenerator orderIds(1);
+
     TickersStorage tickers;
 
     tickers.addTicker("BTC", TickerContext{ 10, 1000 });

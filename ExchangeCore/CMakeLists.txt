@@ -26,6 +26,7 @@ set(SOURCES_LIB
 set(HEADERS_LIB
     include/GatewayFIX.h
     include/GatewayREST.h
+    include/IDGenerator.h
     include/Order.h
     include/OrdersList.h
     include/OrdersPool.h
@@ -84,6 +85,7 @@ set(SOURCESTESTS
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
     tests/TestIntrusiveOrdersPool.cpp
+    tests/TestIDGenerator.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
