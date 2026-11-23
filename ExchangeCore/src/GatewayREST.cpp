@@ -3,15 +3,24 @@
 #include "TickerEngine.h"
 #include "TickersStorage.h"
 #include "IDGenerator.h"
+#include "ProducerSlotAllocator.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+namespace
+{
+    // Fixed number of HTTP worker threads. A fixed size (min == max) means no threads
+    // are created later, so each one can claim its producer slot once and keep it.
+    constexpr size_t kRestWorkerThreads = 4;
+}
+
 struct GatewayREST::Impl
 {
-    Impl(TickersStorage& tickersStorage, IDGenerator& ids)
+    Impl(TickersStorage& tickersStorage, IDGenerator& ids, ProducerSlotAllocator& slots)
         : tickers(tickersStorage)
         , orderIds(ids)
+        , producerSlots(slots)
     {
     }
 
@@ -22,15 +31,27 @@ struct GatewayREST::Impl
 	httplib::Server server;
     TickersStorage& tickers;
     IDGenerator& orderIds;
+    ProducerSlotAllocator& producerSlots;
 };
 
-GatewayREST::GatewayREST(TickersStorage& tickersStorage, IDGenerator& orderIds)
-	: _pImpl(std::make_unique<Impl>(tickersStorage, orderIds))
+GatewayREST::GatewayREST(TickersStorage& tickersStorage, IDGenerator& orderIds, ProducerSlotAllocator& producerSlots)
+	: _pImpl(std::make_unique<Impl>(tickersStorage, orderIds, producerSlots))
 {
 }
 
 void GatewayREST::start(int port)
 {
+	// httplib calls this factory once, when the server starts listening, and takes
+	// ownership of the TaskQueue it returns. The default queue is dynamic: it creates
+	// extra threads under load and lets them exit later. Here base == max, so the
+	// pool has exactly kRestWorkerThreads threads for its whole lifetime. That is what
+	// lets each thread claim a producer slot once and keep it.
+	// Must be set before server.listen() (called from this function's caller).
+	_pImpl->server.new_task_queue = []
+	{
+		return new httplib::ThreadPool(kRestWorkerThreads, kRestWorkerThreads);
+	};
+
 	_pImpl->server.Get("/ticker/price",
         [this](const httplib::Request& req, httplib::Response& res)
         {
@@ -221,7 +242,11 @@ void GatewayREST::start(int port)
 
                     //here we push (copy) an order into a ring internal memory, that's why
                     //we don't care that stack order object is destroyed once we out of this lambda
-                    if (!ticker->tickerEngine->submit(order))
+                    // each HTTP worker thread submits through its own slot (its own ring),
+                    // so each ring has exactly one producer
+                    uint32_t slot = 0;
+                    if (!ProducerSlotAllocator::currentThreadSlot(_pImpl->producerSlots, slot)
+                        || !ticker->tickerEngine->submit(slot, order))
                     {
                         response = {
                             { "symbol", symbol },

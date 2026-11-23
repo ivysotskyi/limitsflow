@@ -32,6 +32,7 @@ set(HEADERS_LIB
     include/OrdersPool.h
     include/OrdersMatcher.h
     include/OrdersMatcherArray.h
+    include/ProducerSlotAllocator.h
     include/SpscRingBuffer.h
     include/TickerContext.h
     include/TickerEngine.h
@@ -78,14 +79,15 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+    tests/TestIDGenerator.cpp
+    tests/TestIntrusiveOrdersPool.cpp
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
     tests/TestPriceIndexTracker.cpp
+    tests/TestProducerSlotAllocator.cpp
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
-    tests/TestIntrusiveOrdersPool.cpp
-    tests/TestIDGenerator.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)

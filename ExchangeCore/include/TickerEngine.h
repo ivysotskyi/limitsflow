@@ -1,12 +1,20 @@
 #pragma once
 
+#include <array>
+#include <cassert>
 #include <thread>
 
 #include "SpscRingBuffer.h"
 #include "Order.h"
 #include "OrdersMatcher.h"
 
-const uint32_t kOrderRingSize = 1024;
+namespace appconfig
+{
+    const uint32_t kOrderRingSize = 1024;
+
+    // one ring per producer slot (see ProducerSlotAllocator); each ring has exactly one producer thread
+    const uint32_t kProducerSlots = 8;
+}
 
 // responsibilities of this class:
 // run a separate thead with a matcher (for a separate ticker, initialized externally)
@@ -32,9 +40,10 @@ public:
         }
     }
 
-    bool submit(const Order& order)
+    // slot must be the caller's own slot: only one thread may submit through a given slot
+    bool submit(uint32_t slot, const Order& order)
     {
-        return _orderRing.push(order);
+        return _orderRings[slot].push(order);
     }
 
     //not sure this API should be part of this class
@@ -51,7 +60,7 @@ private:
 
     //later - have ring of pointers to Orders. And pool of orders,
     //allocated statically (to avoid copying Order structure when pushing to ring)
-    alignas(std::hardware_destructive_interference_size) SpscRingBuffer<Order, kOrderRingSize> _orderRing;
+    alignas(std::hardware_destructive_interference_size) std::array<SpscRingBuffer<Order, appconfig::kOrderRingSize>, appconfig::kProducerSlots> _orderRings;
     alignas(std::hardware_destructive_interference_size) OrdersMatcher _ordersMatcher;
 
     //next steps here to optimize reading state by other threads:
