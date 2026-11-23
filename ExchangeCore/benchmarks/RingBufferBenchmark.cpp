@@ -103,6 +103,8 @@ void runRingBufferOrderBenchmark()
     uint64_t totalConsumed = 0;
     uint64_t totalRetryPushes = 0;
     uint64_t totalMismatches = 0;
+    uint64_t totalOps = 0;
+    uint64_t totalMilliseconds = 0;
 
     for (int iter = 0; iter < iterations; ++iter) {
         uint64_t produced = 0;
@@ -166,9 +168,13 @@ void runRingBufferOrderBenchmark()
         std::cout << "RingBuffer(Order) iteration " << (iter + 1) << ": " << itemsPerIteration 
                   << " items in " << seconds << " s -> " << ops << " ops/sec"
                   << "  produced=" << produced << " consumed=" << consumed << " retry_pushes=" << retryPushes << std::endl;
+
+        totalOps += itemsPerIteration;
+        totalMilliseconds += std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
     }
 
     std::cout << "RingBuffer(Order) benchmark total: produced=" << totalProduced << " consumed=" << totalConsumed << " retry_pushes=" << totalRetryPushes << std::endl;
     std::cout << "RingBuffer(Order) total mismatches=" << totalMismatches << std::endl;
+    std::cout << "Average: " << double(totalOps/ totalMilliseconds) / 1000 << " Mops/sec" << std::endl;
     std::cout << "runRingBufferOrderBenchmark finished" << std::endl;
 }
