@@ -72,7 +72,7 @@ public:
         // RELEASE creates a timeline wall; it guarantees that the data copying step ABOVE is 100% finished before the 
         // producer thread is notified that it is allowed to swoop in and overwrite '_buffer[tail]'
         // FIX NOTE: Using the local variable 'tail' inside increment() keeps this fast and avoids a redundant atomic load
-        _tail.store(increment(_tail), std::memory_order_release);
+        _tail.store(increment(tail), std::memory_order_release);
         return true;
     }
 
