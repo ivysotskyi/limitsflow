@@ -1,129 +1,136 @@
-import QtQuick 2.9
+// Unversioned import (Qt 6): "QtQuick 2.9" would hide the pointer handlers, added in 2.12/2.14.
+import QtQuick
+import LimitsFlow 1.0
 
+// The chart is drawn in C++ (CandlestickChartItem, a QQuickPaintedItem registered in main.cpp).
+// This file places it and turns mouse input into navigation calls on its viewport.
+// The navigation math (anchoring, limits, follow mode) lives in C++ ChartViewport.
 Item {
 
-    Canvas {
-        anchors.fill: parent
-        id:mainChart
-        onPaint: {
+    // How much one mouse-wheel notch zooms. 120 is the angleDelta of one notch on most mice.
+    readonly property real zoomPerWheelNotch: 1.2
+    readonly property real wheelNotchAngle: 120
 
-            const ctx = getContext("2d")
+    // Same look as the header of Panel.qml.
+    readonly property int toolbarHeight: 26
+    readonly property color borderColor: "#444444"
+    property Gradient headerGradient: Gradient {
+        GradientStop { position: 0.1; color: "#333333" }
+        GradientStop { position: 0.9; color: "#222222" }
+    }
+    property Gradient hoveredGradient: Gradient {
+        GradientStop { position: 0.1; color: "#3b3b3b" }
+        GradientStop { position: 0.9; color: "#2a2a2a" }
+    }
+    property Gradient selectedGradient: Gradient {
+        GradientStop { position: 0.1; color: "#4a4a4a" }
+        GradientStop { position: 0.9; color: "#363636" }
+    }
 
-            ctx.fillStyle = "#101010"
-            ctx.fillRect(0,0,width,height)
+    // Timeframe selector above the chart, styled like a Panel header.
+    // The list and the selected value come from the model; QML only shows them.
+    Rectangle {
+        id: toolbar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: toolbarHeight
+        gradient: headerGradient
+        border.color: borderColor
+        border.width: 1
 
-            ctx.lineWidth = 1
+        // Symbol name on the left, like the Panel title.
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: candleChartDataModel.symbol
+            color: "#bbbbbb"
+            font.bold: true
+        }
 
-            var gridColor = "#545454"
-            var gridLabelsColor = "#767676"
+        // Timeframe buttons on the right.
+        Row {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            // -1: neighbouring cells share one border line instead of drawing two.
+            spacing: -1
 
-            var bullishColor = "#2ecc71"
-            var bearishColor = "#e74c3c"
-            var candleWidth = 20
-            var horisontalCandleSpacing = 1
-            var marginYTop = 20
-            var marginYBottom = 20
-            var marginXRight = 50
+            Repeater {
+                model: candleChartDataModel.supportedTimeframes
 
-            function priceToY(price) {
-                return marginYTop + (candleChartDataModel.maxPrice - price) * (parent.height - marginYBottom - marginYTop) / (candleChartDataModel.maxPrice - candleChartDataModel.minPrice)
-            }
+                Rectangle {
+                    readonly property bool selected: modelData.seconds === candleChartDataModel.timeframeSec
 
-            function niceStep(minValue, maxValue, targetSteps) {
-                var range = maxValue - minValue
+                    width: Math.max(40, label.implicitWidth + 16)
+                    height: toolbar.height
+                    gradient: selected ? selectedGradient
+                                       : (mouseArea.containsMouse ? hoveredGradient : headerGradient)
+                    border.color: borderColor
+                    border.width: 1
 
-                if (range <= 0)
-                    return 1
+                    Text {
+                        id: label
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        color: parent.selected ? "#ecf0f1" : "#bbbbbb"
+                        font.bold: true
+                    }
 
-                var roughStep = range / targetSteps
-                var exponent = Math.floor(Math.log10(roughStep))
-                var fraction = roughStep / Math.pow(10, exponent)
-
-                var niceFraction
-
-                if (fraction <= 1)
-                    niceFraction = 1
-                else if (fraction <= 2)
-                    niceFraction = 2
-                else if (fraction <= 5)
-                    niceFraction = 5
-                else
-                    niceFraction = 10
-
-                return niceFraction * Math.pow(10, exponent)
-            }
-
-
-            function drawPriceLevel(price) {
-                var priceY = priceToY(price)
-
-                ctx.strokeStyle = gridColor
-                ctx.beginPath()
-                ctx.moveTo(1,priceY)
-                ctx.lineTo(parent.width - 1,priceY)
-                ctx.stroke()
-
-                ctx.font = "12px sans-serif"
-                ctx.fillStyle = gridLabelsColor
-                ctx.fillText(price.toFixed(2), parent.width - marginXRight, priceY-2)
-            }
-
-            function drawCandle(timeX,timeW,openY,closeY,highY,lowY) {
-                var bullishCandle = openY >= closeY
-
-                var color = bullishCandle ? bullishColor : bearishColor
-                var strokeX = timeX + timeW/2
-                var rectY = bullishCandle ? closeY : openY
-                var rectH = bullishCandle ? openY - closeY : closeY - openY
-                if(rectH < 1) // avoid zero-height; make candle visible anyway
-                    rectH = 1
-
-                ctx.strokeStyle = color
-                ctx.beginPath()
-                ctx.moveTo(strokeX,highY)
-                ctx.lineTo(strokeX,lowY)
-                ctx.stroke()
-                ctx.fillStyle = color
-                ctx.fillRect(timeX,rectY,timeW,rectH)
-            }
-
-            var gridStep = niceStep(candleChartDataModel.minPrice, candleChartDataModel.maxPrice, 10)
-            var gridMin = Math.floor(candleChartDataModel.minPrice / gridStep) * gridStep
-            var gridMax = Math.ceil(candleChartDataModel.maxPrice / gridStep) * gridStep
-
-            for(var level = gridMin; level <= gridMax; level += gridStep)
-                drawPriceLevel(level)
-
-            // draw candles from the model
-            var candlesCount = candleChartDataModel.count
-            for(var i = 0; i < candlesCount; i++) {
-                var candle = candleChartDataModel.getCandle(i)
-                drawCandle(
-                    candleWidth*i,
-                    candleWidth - horisontalCandleSpacing,
-                    priceToY(candle.open),
-                    priceToY(candle.close),
-                    priceToY(candle.high),
-                    priceToY(candle.low)
-                )
+                    MouseArea {
+                        id: mouseArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: candleChartDataModel.timeframeSec = modelData.seconds
+                    }
+                }
             }
         }
     }
 
-    Connections
-    {
-        target: candleChartDataModel
+    CandlestickChartItem {
+        id: chart
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: toolbar.bottom
+        anchors.bottom: parent.bottom
+        model: candleChartDataModel
 
-        function onCandleChanged(index) {
-            mainChart.requestPaint()
+        // Pointer handlers only report gestures; with target: null they don't move or
+        // scale the item themselves, we interpret the gesture.
+
+        // Wheel: zoom the time axis. Fractional notches (touchpads) give smooth zoom.
+        WheelHandler {
+            target: null
+            onWheel: (event) => {
+                const notches = event.angleDelta.y / wheelNotchAngle
+                chart.viewport.zoomAt(point.position.x, Math.pow(zoomPerWheelNotch, notches))
+            }
         }
 
-        function onMinPriceChanged(index) {
-            mainChart.requestPaint()
+        // Drag: pan through history. activeTranslation is the total movement since the
+        // drag started, so only the change since the previous update is passed on.
+        DragHandler {
+            id: panHandler
+            target: null
+            cursorShape: Qt.ClosedHandCursor
+
+            property real lastTranslationX: 0
+
+            onActiveChanged: lastTranslationX = 0
+            onActiveTranslationChanged: {
+                if (!active)
+                    return
+                chart.viewport.panByPixels(activeTranslation.x - lastTranslationX)
+                lastTranslationX = activeTranslation.x
+            }
         }
 
-        function onMaxPriceChanged(index) {
-            mainChart.requestPaint()
+        // Double-click: back to the newest candle with the default zoom.
+        TapHandler {
+            onDoubleTapped: chart.viewport.resetView()
         }
     }
 }

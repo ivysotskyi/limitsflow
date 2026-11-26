@@ -1,11 +1,13 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QSettings>
 
 #include "RESTApiConnection.h"
 #include "models/CandleChartDataModel.h"
 #include "models/MarketDataModel.h"
+#include "views/CandlestickChartItem.h"
 
 int main(int argc, char *argv[])
 {
@@ -24,10 +26,15 @@ int main(int argc, char *argv[])
     settings.setValue("network/ip", "127.0.0.1");
     settings.setValue("network/port", 33912);
     settings.setValue("dynamic_settings/timer_price_polling_interval_msec", 200);
+    settings.setValue("market/symbol", "BTC");
+
+    // One source for the symbol: the REST connection requests its data, the chart shows its name.
+    const QString symbol = settings.value("market/symbol").toString();
 
     RESTApiConnection restApiConnection(
         settings.value("network/ip").toString(),
-		settings.value("network/port").toInt());
+		settings.value("network/port").toInt(),
+        symbol);
 
 
     MarketDataModel marketDataModel;
@@ -36,9 +43,15 @@ int main(int argc, char *argv[])
 	});
 
     CandleChartDataModel candleChartDataModel;
+    candleChartDataModel.setSymbol(symbol);
 
     const int timeIntervalMsec = settings.value("dynamic_settings/timer_price_polling_interval_msec").toInt();
     restApiConnection.startMarketDataPolling(marketDataModel, candleChartDataModel, timeIntervalMsec);
+
+    // Makes the C++ chart usable in QML as `import LimitsFlow 1.0` + `CandlestickChartItem { }`.
+    // Unlike a context property (one shared object), a registered type can be instantiated
+    // by QML any number of times, each with its own properties.
+    qmlRegisterType<CandlestickChartItem>("LimitsFlow", 1, 0, "CandlestickChartItem");
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("marketDataModel", &marketDataModel);

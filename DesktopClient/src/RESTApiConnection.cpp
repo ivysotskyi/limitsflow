@@ -9,9 +9,10 @@
 #include <QNetworkReply>
 #include <QTimer>
 
-RESTApiConnection::RESTApiConnection(const QString& ip, int port)
+RESTApiConnection::RESTApiConnection(const QString& ip, int port, const QString& symbol)
     : _ip(ip)
     , _port(port)
+    , _symbol(symbol)
 {
 }
 
