@@ -3,13 +3,16 @@
 #include <atomic>
 #include <new>
 
+namespace appconfig
+{
 #ifdef __cpp_lib_hardware_interference_size
     using std::hardware_destructive_interference_size;
 #else
     // 64 bytes is the standard cache line size for most modern CPUs
     // Change to 128 if targeting Apple Silicon exclusively
-    constexpr std::size_t hardware_destructive_interference_size = 64;
+    constexpr std::size_t hardware_destructive_interference_size = 128;
 #endif
+}
 
 template <typename T, uint32_t Capacity>
 class SpscRingBuffer
@@ -69,7 +72,7 @@ public:
         // RELEASE creates a timeline wall; it guarantees that the data copying step ABOVE is 100% finished before the 
         // producer thread is notified that it is allowed to swoop in and overwrite '_buffer[tail]'
         // FIX NOTE: Using the local variable 'tail' inside increment() keeps this fast and avoids a redundant atomic load
-        _tail.store(increment(_tail), std::memory_order_release);
+        _tail.store(increment(tail), std::memory_order_release);
         return true;
     }
 
@@ -80,8 +83,8 @@ private:
         return (index + 1) & (Capacity - 1);
     }
 
-    alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _head;
-    alignas(std::hardware_destructive_interference_size) std::atomic<uint32_t> _tail;
+    alignas(appconfig::hardware_destructive_interference_size) std::atomic<uint32_t> _head;
+    alignas(appconfig::hardware_destructive_interference_size) std::atomic<uint32_t> _tail;
 
 
     T _buffer[Capacity];

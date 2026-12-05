@@ -2,14 +2,57 @@
 #include "TickerContext.h"
 #include "TickerEngine.h"
 #include "TickersStorage.h"
+#include "IDGenerator.h"
+#include "ProducerSlotAllocator.h"
+
+#include <optional>
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+namespace
+{
+    // Fixed number of HTTP worker threads. A fixed size (min == max) means no threads
+    // are created later, so each one can claim its producer slot once and keep it.
+    constexpr size_t kRestWorkerThreads = 4;
+
+    // Parse the "side" and "type" query parameters of an order request.
+    // Returns nullopt for anything unknown, so the caller can reject the request.
+    // A missing or unknown value must never fall back to a default (Buy / Limit),
+    // because that would send an order the client did not ask for.
+    std::optional<OrderSide> parseOrderSide(std::string_view side)
+    {
+        if (side == "buy")
+        {
+            return OrderSide::Buy;
+        }
+        if (side == "sell")
+        {
+            return OrderSide::Sell;
+        }
+        return std::nullopt;
+    }
+
+    std::optional<OrderType> parseOrderType(std::string_view type)
+    {
+        if (type == "limit")
+        {
+            return OrderType::Limit;
+        }
+        if (type == "market")
+        {
+            return OrderType::Market;
+        }
+        return std::nullopt;
+    }
+}
+
 struct GatewayREST::Impl
 {
-    Impl(TickersStorage& tickersStorage)
+    Impl(TickersStorage& tickersStorage, IDGenerator& ids, ProducerSlotAllocator& slots)
         : tickers(tickersStorage)
+        , orderIds(ids)
+        , producerSlots(slots)
     {
     }
 
@@ -19,15 +62,28 @@ struct GatewayREST::Impl
 
 	httplib::Server server;
     TickersStorage& tickers;
+    IDGenerator& orderIds;
+    ProducerSlotAllocator& producerSlots;
 };
 
-GatewayREST::GatewayREST(TickersStorage& tickersStorage)
-	: _pImpl(std::make_unique<Impl>(tickersStorage))
+GatewayREST::GatewayREST(TickersStorage& tickersStorage, IDGenerator& orderIds, ProducerSlotAllocator& producerSlots)
+	: _pImpl(std::make_unique<Impl>(tickersStorage, orderIds, producerSlots))
 {
 }
 
 void GatewayREST::start(int port)
 {
+	// httplib calls this factory once, when the server starts listening, and takes
+	// ownership of the TaskQueue it returns. The default queue is dynamic: it creates
+	// extra threads under load and lets them exit later. Here base == max, so the
+	// pool has exactly kRestWorkerThreads threads for its whole lifetime. That is what
+	// lets each thread claim a producer slot once and keep it.
+	// Must be set before server.listen() (called from this function's caller).
+	_pImpl->server.new_task_queue = []
+	{
+		return new httplib::ThreadPool(kRestWorkerThreads, kRestWorkerThreads);
+	};
+
 	_pImpl->server.Get("/ticker/price",
         [this](const httplib::Request& req, httplib::Response& res)
         {
@@ -113,9 +169,7 @@ void GatewayREST::start(int port)
     _pImpl->server.Get("/order",
         [this](const httplib::Request& req, httplib::Response& res)
         {
-            static int orderId = 0;
             Order order;
-            order.id = orderId++;
 
             nlohmann::json response;
 
@@ -127,27 +181,18 @@ void GatewayREST::start(int port)
             {
                 symbol = req.get_param_value("symbol");
             }
+
+            // a missing or unknown side/type stays nullopt and is rejected below;
+            // it must not fall back to a default (that would place an order the client didn't ask for)
+            std::optional<OrderSide> side;
             if (req.has_param("side"))
             {
-                std::string side = req.get_param_value("side");
-                if (side == "buy")
-                {
-                    order.side = OrderSide::Buy;
-                } else if (side == "sell")
-                {
-                    order.side = OrderSide::Sell;
-                }
+                side = parseOrderSide(req.get_param_value("side"));
             }
+            std::optional<OrderType> type;
             if (req.has_param("type"))
             {
-                std::string type = req.get_param_value("type");
-                if (type == "limit")
-                {
-                    order.type = OrderType::Limit; 
-                } else if (type == "market")
-                {
-                    order.type = OrderType::Market;
-                }
+                type = parseOrderType(req.get_param_value("type"));
             }
             if (req.has_param("timeInForce"))
             {
@@ -186,6 +231,27 @@ void GatewayREST::start(int port)
                 }
                 else
                 {
+                    if (!side)
+                    {
+                        response = {
+                            {"symbol", symbol},
+                            {"error", "invalid side"}
+                        };
+                        res.set_content(response.dump(), "application/json");
+                        return;
+                    }
+                    if (!type)
+                    {
+                        response = {
+                            {"symbol", symbol},
+                            {"error", "invalid type"}
+                        };
+                        res.set_content(response.dump(), "application/json");
+                        return;
+                    }
+                    order.side = *side;
+                    order.type = *type;
+
                     if (order.type == OrderType::Limit &&
                         !TickerContext::convertStrFloatNumToScaledInt(order.price, priceInput, ticker->priceScale))
                     {
@@ -205,33 +271,46 @@ void GatewayREST::start(int port)
                         res.set_content(response.dump(), "application/json");
                         return;
                     }
-                    else if (order.quantity <= 0)
+                    // zero quantity is rejected here, before any ID is taken or any order is queued
+                    if (order.quantity <= 0)
                     {
                         response = {
                             {"symbol", symbol},
-                            {"warning", "empty order"}
+                            {"error", "quantity must be greater than zero"}
                         };
+                        res.set_content(response.dump(), "application/json");
+                        return;
                     }
 
                     // TODO: validate price and quantity with tick size and lot step of this symbol
 
+                    // ID is taken only after validation, so rejected requests don't consume one
+                    order.id = _pImpl->orderIds.next();
+
                     //here we push (copy) an order into a ring internal memory, that's why
                     //we don't care that stack order object is destroyed once we out of this lambda
-                    if (!ticker->tickerEngine->submit(order))
+                    // each HTTP worker thread submits through its own slot (its own ring),
+                    // so each ring has exactly one producer
+                    uint32_t slot = 0;
+                    if (!ProducerSlotAllocator::currentThreadSlot(_pImpl->producerSlots, slot)
+                        || !ticker->tickerEngine->submit(slot, order))
                     {
                         response = {
                             { "symbol", symbol },
                             { "error", "system overloaded" }
                         };
                     }
-
-                    std::cout << "server accepted order"
-                        << "orderId=" << order.id
-                        << " side=" << (order.side == OrderSide::Buy ? "buy" : "sell")
-                        << " type=" << (order.type == OrderType::Market ? "market" : "limit")
-                        << " price=" << order.price
-                        << " quantity=" << order.quantity
-                        << std::endl;
+                    else
+                    {
+                        // log only orders that were actually queued
+                        std::cout << "server accepted order"
+                            << "orderId=" << order.id
+                            << " side=" << (order.side == OrderSide::Buy ? "buy" : "sell")
+                            << " type=" << (order.type == OrderType::Market ? "market" : "limit")
+                            << " price=" << order.price
+                            << " quantity=" << order.quantity
+                            << std::endl;
+                    }
                 }
             }
 

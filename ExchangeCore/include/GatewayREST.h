@@ -3,11 +3,14 @@
 #include <memory>
 
 class TickersStorage;
+class IDGenerator;
+class ProducerSlotAllocator;
 
 class GatewayREST
 {
 public:
-	GatewayREST(TickersStorage& tickersStorage);
+	// orderIds and producerSlots are owned by the caller (main) and must outlive this gateway.
+	GatewayREST(TickersStorage& tickersStorage, IDGenerator& orderIds, ProducerSlotAllocator& producerSlots);
 	~GatewayREST();
 
 	GatewayREST(const GatewayREST&) = delete;

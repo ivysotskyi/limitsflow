@@ -27,12 +27,24 @@ void TickerEngine::run()
     Order order;
     uint32_t idleSpins = 0;
 
-    //busy loop to read the orders; sleeps only after the ring has been empty for a while
+    //busy loop to read the orders; sleeps only after all rings have been empty for a while
     while (_running)
     {
-        if (_orderRing.pop(order))
+        bool gotOrder = false;
+
+        // one pass over all rings, taking at most one order from each,
+        // so that no producer slot can starve the others
+        for (auto& ring : _orderRings)
         {
-            _ordersMatcher.submit(order);
+            if (ring.pop(order))
+            {
+                _ordersMatcher.submit(order);
+                gotOrder = true;
+            }
+        }
+
+        if (gotOrder)
+        {
             idleSpins = 0;
         }
         else if (idleSpins < kMaxIdleSpins)

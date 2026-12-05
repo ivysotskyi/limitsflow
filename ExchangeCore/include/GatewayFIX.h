@@ -4,11 +4,13 @@
 #include <string>
 
 class TickersStorage;
+class IDGenerator;
 
 class GatewayFIX
 {
 public:
-    GatewayFIX(TickersStorage& tickersStorage, std::string fixConfigFile);
+    // orderIds is owned by the caller (main) and must outlive this gateway.
+    GatewayFIX(TickersStorage& tickersStorage, IDGenerator& orderIds, std::string fixConfigFile);
     ~GatewayFIX();
 
     GatewayFIX(const GatewayFIX&) = delete;

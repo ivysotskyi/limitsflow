@@ -3,6 +3,9 @@
 #include "GatewayFIX.h"
 #include "TickerContext.h"
 #include "TickersStorage.h"
+#include "IDGenerator.h"
+#include "ProducerSlotAllocator.h"
+#include "TickerEngine.h"
 
 #include <thread>
 
@@ -11,6 +14,14 @@
 
 int main()
 {
+    // Starting ID for order numbering. Hard-coded for now; later it will be
+    // read from the backup file or database so IDs continue after a restart.
+    IDGenerator orderIds(1);
+
+    // One slot per producer thread (see TickerEngine: each slot has its own ring).
+    // Shared by REST and FIX so no two threads ever get the same slot.
+    ProducerSlotAllocator producerSlots(appconfig::kProducerSlots);
+
     TickersStorage tickers;
 
     tickers.addTicker("BTC", TickerContext{ 10, 1000 });
@@ -19,10 +30,10 @@ int main()
 
     tickers.startAll();
 
-    GatewayFIX fix(tickers, "config/fix/acceptor.ini");
+    GatewayFIX fix(tickers, orderIds, "config/fix/acceptor.ini");
     fix.start(); // async (returns control to this thread)
 
-    GatewayREST rest(tickers);
+    GatewayREST rest(tickers, orderIds, producerSlots);
     rest.start(33912); // synchronous (blocks thread)
 
     tickers.stopAll();

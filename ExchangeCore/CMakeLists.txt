@@ -26,11 +26,13 @@ set(SOURCES_LIB
 set(HEADERS_LIB
     include/GatewayFIX.h
     include/GatewayREST.h
+    include/IDGenerator.h
     include/Order.h
     include/OrdersList.h
     include/OrdersPool.h
     include/OrdersMatcher.h
     include/OrdersMatcherArray.h
+    include/ProducerSlotAllocator.h
     include/SpscRingBuffer.h
     include/TickerContext.h
     include/TickerEngine.h
@@ -77,16 +79,21 @@ add_custom_command(TARGET ExchangeCore POST_BUILD
 # tests executable          #
 set(SOURCESTESTS
     tests/main.cpp
+    tests/TestGatewayREST.cpp
+    tests/TestIDGenerator.cpp
+    tests/TestIntrusiveOrdersPool.cpp
     tests/TestOrdersMatcher.cpp
     tests/TestOrdersMatcherArray.cpp
     tests/TestPriceIndexTracker.cpp
+    tests/TestProducerSlotAllocator.cpp
     tests/TestSpscRingBuffer.cpp
     tests/TestTickerContext.cpp
     tests/TestTickerEngine.cpp
-    tests/TestIntrusiveOrdersPool.cpp
 )
 add_executable(ExchangeCoreTests ${SOURCESTESTS})
 target_link_libraries(ExchangeCoreTests PRIVATE ExchangeCoreLib)
+# REST tests start a real server and use httplib::Client
+target_include_directories(ExchangeCoreTests PRIVATE ../external/cpp-httplib)
 
 # integrate GTest framework
 target_link_libraries(ExchangeCoreTests PRIVATE GTest::gtest GTest::gmock)
